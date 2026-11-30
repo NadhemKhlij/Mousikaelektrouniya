@@ -9,10 +9,10 @@ Nadhem will bring real instruments to record. Their recordings will replace the 
 | Oud | A synthesized model, tuned against measurements of real oud recordings |
 | Gasba | A pan-flute recording with added breath |
 | Zorna | A shehnai recording |
-| Shqashiq | Finger cymbals |
+| Shqashiq | Real krakebs (qraqeb) from Freesound, not Tunisian shqashiq |
 | Tbal (thin stick) | A small frame drum |
-| Bendir (edge) | A muted small frame drum |
-| Darbuka, bendir, tar | Real recordings, but not of Tunisian instruments |
+| Bendir | A real Turkish bendir from Freesound (Düm and Tek) |
+| Darbuka, tar | Real recordings, but not of Tunisian instruments |
 
 ### How to record
 
@@ -47,8 +47,8 @@ Until our own recordings exist, these could replace some stand-ins. Each licence
 
 | Sound | What it is | Would replace |
 |---|---|---|
-| [bendir_basicStrokes.wav](https://freesound.org/people/barisbozkurt/sounds/140291/) by barisbozkurt | A real bendir, Düm and Tek strokes, 3 s, recorded for the CompMusic research project | The bendir edge (now a muted small frame drum) |
-| [Krakebs127bpm.wav](https://freesound.org/people/jonopodmore/sounds/553750/) by jonopodmore | Krakebs (qraqeb), 6 takes in stereo, 1 min 50 s: hits must be cut out | The shqashiq (now finger cymbals) |
+| [bendir_basicStrokes.wav](https://freesound.org/people/barisbozkurt/sounds/140291/) by barisbozkurt | A real bendir, Düm and Tek strokes, 3 s, recorded for the CompMusic research project | **In use** since November 2026 |
+| [Krakebs127bpm.wav](https://freesound.org/people/jonopodmore/sounds/553750/) by jonopodmore | Krakebs (qraqeb), 6 takes in stereo, 1 min 50 s: hits must be cut out | **In use** since November 2026 (two clacks, alternating) |
 | [Qraqeb.aif](https://freesound.org/people/ikbenraar/sounds/700668/) by ikbenraar | Moroccan men chanting with qraqeb, 3 min: voices make clean hits hard to cut | Reference only |
 | [a2.wav](https://freesound.org/people/hammondman/sounds/172683/), [c3.wav](https://freesound.org/people/hammondman/sounds/172684/) and g2.wav by hammondman | Three single oud notes | Too few to play the oud from; useful to check the oud model against |
 | [Oud.wav](https://freesound.org/people/--DeletedUser--/sounds/160461/) | Twenty oud notes, D1 to F3, but looped with a synthetic decay | Not natural enough |

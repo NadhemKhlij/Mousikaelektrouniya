@@ -87,7 +87,7 @@ Every push to `main` updates the live site through GitHub Pages within a minute 
 
 ## How the sounds are made
 
-- **Recorded:** the darbuka, bendir, tar, tbal, clap and shqashiq strokes, and the notes of the gasba, zorna, accordion, brass, strings, bass and raï lead. All of them are stand-ins until we record real Tunisian instruments (see [TODO.md](TODO.md)).
+- **Recorded:** a real bendir (Düm and Tek) and real krakebs (qraqeb) for the shqashiq; the darbuka, tar, tbal and clap strokes, and the notes of the gasba, zorna, accordion, brass, strings, bass and raï lead. Apart from the bendir and krakebs, they are stand-ins until we record real Tunisian instruments (see [TODO.md](TODO.md)).
 - **The oud:** synthesized as a plucked double string with a deep wooden body. No openly licensed oud recordings were available. The model's settings were tuned by measuring real oud recordings (how fast each note fades, how bright it is, where the body resonates) and matching the model to them. Those recordings were only a reference and are not part of this project.
 - **Synthesized in the page:** the drum machine, plus the breath added to the gasba.
 
@@ -98,6 +98,8 @@ Fazzani, Douik, Barwal, Btayhi and Khatm follow published dum/tak transcriptions
 ## Credits
 
 - Percussion: [Versilian Community Sample Library](https://github.com/sgossner/VCSL) (CC0, public domain): darbuka, frame drums, tambourine, finger cymbals, bass drum and claps.
+- Bendir: [bendir_basicStrokes.wav](https://freesound.org/people/barisbozkurt/sounds/140291/) played by Eren Ergen, recorded for the CompMusic project (CC0, public domain).
+- Krakebs for the shqashiq: [Krakebs127bpm.wav](https://freesound.org/people/jonopodmore/sounds/553750/) by jonopodmore (CC0, public domain).
 - Darbuka slap: [Darbuka App](https://github.com/codewithasfend/Darbuka-App) by asfend (MIT).
 - Instrument notes: FluidR3 GM soundfont by Frank Wen (CC BY 3.0), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 

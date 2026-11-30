@@ -2,7 +2,7 @@
 """Build the sound packs in bendir-rai/s/.
 
 A pack is a JSON file that maps a sound's name to its audio file, base64-encoded:
-  - drums.json: one entry per stroke ("dum", "tak", ...). A name ending in 2 ("dum2") is a second take
+  - drums.json: one entry per stroke (a hit can set "start" to take it from the middle of a longer recording) ("dum", "tak", ...). A name ending in 2 ("dum2") is a second take
     that alternates with the first; "dums" is the soft dum. The stroke names are the ids in DRUMS in
     bendir-rai/index.html.
   - every other pack holds one instrument, one entry per note: "C4", "Eb3", "F#2" (or "Fs2").
@@ -47,9 +47,10 @@ def peak_db(path, filters):
     return float(found[-1])
 
 
-def trimmed(path, seconds, target_db, silence_db, codec):
-    """Cut the silence before the sound, keep `seconds` of it with a fade-out, set its peak level."""
-    f = (f'silenceremove=start_periods=1:start_threshold={silence_db}dB,atrim=0:{seconds},'
+def trimmed(path, seconds, target_db, silence_db, codec, start=0):
+    """Cut the silence before the sound, keep `seconds` of it with a fade-out, set its peak level.
+    `start` skips that many seconds first, to take one hit out of a longer recording."""
+    f = (f'atrim=start={start},asetpts=PTS-STARTPTS,' if start else '') + (f'silenceremove=start_periods=1:start_threshold={silence_db}dB,atrim=0:{seconds},'
          f'afade=t=out:st={seconds * 0.7:.3f}:d={seconds * 0.3:.3f}')
     gain = target_db - peak_db(path, f)
     with tempfile.NamedTemporaryFile(suffix='.wav' if codec == 'wav' else '.mp3', delete=False) as t:
@@ -72,7 +73,7 @@ def write(name, entries):
 def build(name, spec):
     print('building', name)
     if spec['type'] == 'hits':
-        write(name, {k: trimmed(fetch(h['src']), h['seconds'], h['peak_db'], h['silence_db'], 'wav') for k, h in spec['hits'].items()})
+        write(name, {k: trimmed(fetch(h['src']), h['seconds'], h['peak_db'], h['silence_db'], 'wav', h.get('start', 0)) for k, h in spec['hits'].items()})
     elif spec['type'] == 'gm':
         write(name, {n: open(fetch(GM.format(spec['instrument'], n)), 'rb').read() for n in sorted(GM_NOTES)})
     else:

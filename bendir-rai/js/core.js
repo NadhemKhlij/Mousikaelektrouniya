@@ -21,7 +21,7 @@ var DRUMS = [
   { id: 'ltom', name: 'Low tom', key: '', machine: true, extra: true }, { id: 'htom', name: 'High tom', key: '', machine: true, extra: true },
   { id: 'ride', name: 'Ride', key: '', machine: true, extra: true }, { id: 'cow', name: 'Cowbell', key: '', machine: true, extra: true }
 ];
-var ALT = { dum: 1, tak: 1, ka: 1, clap: 1, tarj: 1 }; // drums with a second recorded take
+var ALT = { dum: 1, tak: 1, ka: 1, clap: 1, tarj: 1, shq: 1 }; // drums with a second recorded take
 var NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 var SCALES = { hijaz: [0, 1, 4, 5, 7, 8, 10], kurd: [0, 1, 3, 5, 7, 8, 10], nahawand: [0, 2, 3, 5, 7, 8, 10], bayati: [0, 1.5, 3, 5, 7, 8, 10], rast: [0, 2, 3.5, 5, 7, 9, 10.5], ajam: [0, 2, 4, 5, 7, 9, 11] };
 
