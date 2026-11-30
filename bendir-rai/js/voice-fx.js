@@ -4,10 +4,10 @@
 
 // Finds the pitch of a voice every few milliseconds (the YIN method, on a lighter copy of the sound).
 // Returns one value per hop: the frequency in Hz, or 0 where nothing is sung (breaths, consonants, silence).
-function detectPitch(x, sr) {
+function detectPitch(x, sr, fmin) { // fmin: lowest pitch to look for (70 Hz unless given)
   var D = Math.max(1, Math.round(sr / 11025)), sr2 = sr / D, n2 = Math.floor(x.length / D), y = new Float32Array(n2), i, j;
   for (i = 0; i < n2; i++) { var a = 0; for (j = 0; j < D; j++) a += x[i * D + j]; y[i] = a / D; }
-  var W = 512, H = 128, tmin = Math.floor(sr2 / 1000), tmax = Math.min(W - 1, Math.ceil(sr2 / 70)), frames = Math.max(0, Math.floor((n2 - W - tmax) / H) + 1);
+  var W = 512, H = 128, tmin = Math.floor(sr2 / 1000), tmax = Math.min(W - 1, Math.ceil(sr2 / (fmin || 70))), frames = Math.max(0, Math.floor((n2 - W - tmax) / H) + 1);
   var f0 = new Float32Array(frames), d = new Float32Array(tmax + 1), peak = 1e-9;
   for (i = 0; i < n2; i++) peak = Math.max(peak, Math.abs(y[i]));
   for (var f = 0; f < frames; f++) {

@@ -38,6 +38,7 @@ The main app lives in `bendir-rai/`:
 | `js/studio.js` | The studio: sequencer, percussion simulators, step grids, song bar, tracks, keyboard, oud neck and flute, and the song's download and share link (`#studio=`). |
 | `js/compose.js` | The Compose page: timeline, editors, 4/4 or 6/8 time (`SPB()` is the steps in a bar), recording (instruments and voice), singing effects, undo, download, share links. |
 | `js/drum-machine.js` | The Drum machine page: drums, acid bass, chords, effects, patterns, beat links, your own sounds. |
+| `js/tuner.js` | The Tuner and metronome page: listening through the microphone (with `detectPitch` from `voice-fx.js`), the meter, reference notes, and the metronome's clock. |
 | `js/app.js` | Starts everything: instrument pages and routing, then the playhead drawing. |
 
 The scripts are plain JavaScript with no build step and no modules: they share one scope and load **in the order listed in `index.html`** (each with `defer`). A file can use anything from the files before it at any time, and anything from later files inside functions that run after the page has loaded (click handlers, playback). Keep that order when adding a file. Inside each file, sections are marked with comments like `// ---------- audio ----------`; search for `// ----------` to jump between them.

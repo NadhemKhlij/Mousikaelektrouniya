@@ -30,6 +30,7 @@ Browser instruments for Tunisian percussion and raï music, built with the Web A
     [gasba](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#gasba),
     [zorna](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#zorna) and the
     [raï keyboard](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#keyboard).
+  - **Tuner and metronome** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#tuner)): listens through the microphone and shows how far each note is from the nearest note of the maqam, quarter tones included (or from all 12 notes), with A tunable from 430 to 450 Hz. Tap a note or an oud string to hear it and tune by ear. The metronome has 2 to 7 beats in a bar, clicks for eighths, triplets or sixteenths, an accented first beat and tap tempo.
   - **Drum machine** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#drum-machine)): for electronic music. It has ten analog-style drums with an accent row and per-drum tune and decay, a 303-style acid bass line with accents and slides, and chords (house organ, techno stab or pad). Add a DJ filter whose sweeps can be recorded into a pattern, the pump (the kick ducks the bass and chords), echo, reverb and swing, and start from a style: Techno, House, Acid house, Deep house, Minimal, Electro or Raï 80s. Four patterns (A to D) switch on the bar line while it plays, can be chained to play in turn, and copy into each other for variations. Load your own sounds onto any pad (or drop a file on it). Record your taps, download 8 bars as audio, share the beat as a link, or send it all to Compose.
 - **Sixteen Steps** (`sixteen-steps/`): the first prototype, a simple 16-step drum machine and synth, fully synthesized.
 
@@ -66,7 +67,7 @@ Then open <http://localhost:8000/>. Edit a file, save it and reload the page; th
 index.html              home page that links to everything
 bendir-rai/index.html   the main app's page
 bendir-rai/css/app.css  its styles
-bendir-rai/js/*.js      its code, in seven files (see CONTRIBUTING.md)
+bendir-rai/js/*.js      its code, in eight files (see CONTRIBUTING.md)
 bendir-rai/s/*.json     sound packs (recordings, base64-encoded)
 bendir-rai/manifest.webmanifest, sw.js, icons/   what makes the app installable and usable offline
 og.png                  the picture shown when a link to the site is shared

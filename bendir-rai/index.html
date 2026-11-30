@@ -228,6 +228,53 @@
     <p class="hint" id="gbNote" role="status"></p>
   </section>
 
+  <section class="panel groove tool" id="tunerPanel" aria-labelledby="tuTitle" hidden>
+    <a class="back" href="#">← Back to the studio</a>
+    <h2 id="tuTitle">Tuner and metronome</h2>
+    <p class="about">Tune your instrument to the maqam, quarter tones included, and practise or record in time with a click.</p>
+    <div class="tool-grid">
+      <div class="tool-box">
+        <div class="head"><h3>Tuner</h3></div>
+        <button class="play" id="tuMic" type="button">● Start listening</button>
+        <div class="tuner" id="tuner">
+          <div class="tu-note" id="tuNote" aria-live="polite">–</div>
+          <div class="tu-meter" id="tuMeter" role="img" aria-label="No note heard">
+            <span class="tu-scale"><i>−50</i><i>−25</i><i>0</i><i>+25</i><i>+50</i></span>
+            <span class="tu-zone"></span><span class="tu-needle" id="tuNeedle"></span>
+          </div>
+          <div class="tu-read"><b id="tuHint"></b><span id="tuCents"></span><span id="tuHz"></span></div>
+        </div>
+        <p class="hint" id="tuStatus" role="status">Press Start listening and play one note at a time.</p>
+        <div class="knobs">
+          <div class="ctl"><label for="tuRoot">Key</label><select id="tuRoot"></select></div>
+          <div class="ctl"><label for="tuScale">Maqam</label><select id="tuScale"></select></div>
+          <div class="ctl"><span class="lbl">Tune to</span><div class="chips"><button class="chip" id="tuModeMaqam" type="button">Notes of the maqam</button><button class="chip" id="tuModeAll" type="button">All 12 notes</button></div></div>
+          <div class="ctl"><label for="tuA4">A = <output id="tuA4Out">440</output> Hz</label><input id="tuA4" type="range" min="430" max="450" step="1"></div>
+        </div>
+        <div class="ctl"><span class="lbl">Hear a note of the maqam, to tune by ear</span><div class="chips" id="tuRef"></div></div>
+        <div class="ctl"><span class="lbl">Oud strings, standard tuning from the lowest</span><div class="chips" id="tuOud"></div></div>
+        <p class="hint">Tap a string to hear it. The string you are playing lights up when it is close.</p>
+      </div>
+      <div class="tool-box">
+        <div class="head"><h3>Metronome</h3></div>
+        <div class="ctop">
+          <button class="play" id="meGo" type="button">▶ Start</button>
+          <button class="chip" id="meTap" type="button" title="Tap tempo (T)">Tap the tempo</button>
+          <span class="hint" id="meTapNote" role="status"></span>
+        </div>
+        <div class="me-dots" id="meDots" aria-hidden="true"></div>
+        <div class="knobs">
+          <div class="ctl"><label for="meBpm">Tempo <output id="meBpmOut">100</output> BPM</label><input id="meBpm" type="range" min="40" max="220" step="1"></div>
+          <div class="ctl"><label for="meBeats">Beats in a bar</label><select id="meBeats"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
+          <div class="ctl"><label for="meSub">Clicks in each beat</label><select id="meSub"><option value="1">1: just the beat</option><option value="2">2: eighths</option><option value="3">3: triplets (6/8 feel)</option><option value="4">4: sixteenths</option></select></div>
+          <div class="ctl"><label for="meVol">Volume</label><input id="meVol" type="range" min="0" max="100"></div>
+          <button class="chip" id="meAcc" type="button" aria-pressed="true">Accent the first beat</button>
+        </div>
+        <p class="hint">Press <kbd>Space</kbd> to start or stop, and <kbd>T</kbd> to tap the tempo. For a Tunisian 6/8 rhythm such as Fazzani, use 4 beats with 3 clicks each.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="panel drums" id="drumsPanel" aria-label="Percussion">
     <div class="head"><h2>Percussion</h2><span class="lbl" id="drumPatLbl"></span></div>
     <div class="chips" id="percTabs" role="tablist" aria-label="Instrument"></div>
@@ -338,6 +385,7 @@
 <script src="js/studio.js" defer></script>
 <script src="js/compose.js" defer></script>
 <script src="js/drum-machine.js" defer></script>
+<script src="js/tuner.js" defer></script>
 <script src="js/app.js" defer></script>
 <script>
   // installable app and offline use (see sw.js)

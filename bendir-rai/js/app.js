@@ -16,12 +16,15 @@ function applyPage() {
   if (playing) stopStudio();
   if (cPlaying) cStop();
   if (gbPlaying) gbStop();
+  if (lastPage === 'tuner' && state.page !== 'tuner') tuLeave();
   Object.keys(sv).forEach(svStop); Object.keys(held).forEach(function (m) { noteOff(+m); }); holdsClear();
   document.body.classList.toggle('page', !!g);
   document.body.classList.toggle('page-perc', !!g && g.kind === 'perc');
   document.body.classList.toggle('page-mel', !!g && g.kind === 'mel');
   document.body.classList.toggle('page-sounds', !!g && !!g.sounds);
-  $('focus').hidden = !g || g.kind === 'compose' || g.kind === 'groove';
+  $('focus').hidden = !g || g.kind === 'compose' || g.kind === 'groove' || g.kind === 'tool';
+  $('tunerPanel').hidden = !(g && g.kind === 'tool');
+  document.body.classList.toggle('page-tool', !!g && g.kind === 'tool');
   $('groove').hidden = !(g && g.kind === 'groove');
   document.body.classList.toggle('page-groove', !!g && g.kind === 'groove');
   $('composer').hidden = !(g && g.kind === 'compose');
@@ -33,6 +36,7 @@ function applyPage() {
     $('fName').textContent = g.name;
     $('fAbout').innerHTML = g.about; // our own text, defined above
     if (g.kind === 'groove') gbRender();
+    else if (g.kind === 'tool') tuRender();
     else if (g.kind === 'compose') { cRender(); $('cClick').classList.toggle('sel', !!state.cClick); $('cClick').setAttribute('aria-pressed', !!state.cClick); }
     else if (g.kind === 'perc') { state.perc = g.sim; renderSim(); }
     else {

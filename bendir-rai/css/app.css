@@ -18,6 +18,7 @@
   --machine: #2a3550;
   --machine-ink: #e7ecf4;
   --voice: #7a3e9d;
+  --ok: #1d7a46;
   --z-center: #e6c48c; --z-ring: #f5e8cd; --z-rimL: #e2b5a0; --z-rimR: #d6c494; --z-rim: #d9c7a4;
   --metal: #d8dde3; --metal-edge: #8a939e;
   --wood: #9a6a3c; --wood-hi: #b7834f; --wood-lo: #7c532c; --wood-ink: #fbefdc; --nut: #efe6d2; --string: #ece6d6; --marker: #f6d78b;
@@ -35,7 +36,7 @@
     --bg: #0f141c; --panel: #171e29; --ink: #e7ecf4; --muted: #8f9bb0; --line: #2c3748;
     --cell: #242e3d; --cell-alt: #303c4f; --drum: #ff6d7c; --synth: #74b0ff; --song: #e7ecf4;
     --skin: #e6d9bf; --skin-edge: #b9a57f; --skin-ink: #2c2314;
-    --machine: #2f3b52; --machine-ink: #e7ecf4; --voice: #c79bf2;
+    --machine: #2f3b52; --machine-ink: #e7ecf4; --voice: #c79bf2; --ok: #5fd39a;
     --on-accent: #0f141c; --key-white: #dde4ee; --key-black: #080c12;
     color-scheme: dark;
   }
@@ -44,7 +45,7 @@
   --bg: #0f141c; --panel: #171e29; --ink: #e7ecf4; --muted: #8f9bb0; --line: #2c3748;
   --cell: #242e3d; --cell-alt: #303c4f; --drum: #ff6d7c; --synth: #74b0ff; --song: #e7ecf4;
   --skin: #e6d9bf; --skin-edge: #b9a57f; --skin-ink: #2c2314;
-  --machine: #2f3b52; --machine-ink: #e7ecf4; --voice: #c79bf2;
+  --machine: #2f3b52; --machine-ink: #e7ecf4; --voice: #c79bf2; --ok: #5fd39a;
   --on-accent: #0f141c; --key-white: #dde4ee; --key-black: #080c12;
   color-scheme: dark;
 }
@@ -264,7 +265,7 @@ kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--li
 .panel.focus .back:hover { color: var(--ink); text-decoration: underline; }
 body.page .panel.song, body.page #percTabs, body.page .transport, body.page #recHint, body.page #patDetails,
 body.page #tracks, body.page #tracksHint, body.page #notesDetails, body.page #surfRow, body.page.page-perc #synthPanel,
-body.page.page-groove #drumsPanel, body.page.page-groove #synthPanel,
+body.page.page-groove #drumsPanel, body.page.page-groove #synthPanel, body.page.page-tool #drumsPanel, body.page.page-tool #synthPanel,
 body.page.page-compose:not(.play-perc) #drumsPanel, body.page.page-compose:not(.play-mel) #synthPanel,
 body.page-compose #guide, body.page-compose #guideHint, body.page-compose #soundRow, body.page-compose #synthKnobs,
 body.page-compose #qtRow, body.page-compose #shapeDetails, body.page.page-mel #drumsPanel, body.page.page-mel:not(.page-sounds) #soundRow, body.page #drumPatLbl { display: none; }
@@ -368,3 +369,29 @@ details > .inner { display: flex; flex-direction: column; gap: 12px; padding-top
   .track .pick b { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .zl, .bpad { transition: none; } .ripple { animation-duration: 0.01s; } }
+
+/* ---------- tuner and metronome ---------- */
+.panel.tool { --accent: var(--synth); }
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; }
+.tool-box { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.tool-box .head h3 { margin: 0; font-family: var(--font-display); font-size: 20px; }
+.tool-box > .play { align-self: flex-start; }
+.tuner { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 10px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); --needle: var(--muted); }
+.tuner.ok { --needle: var(--ok); }
+.tuner.off { --needle: var(--drum); }
+.tu-note { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 9vw, 60px); line-height: 1; color: var(--ink); min-height: 1em; }
+.tuner.ok .tu-note { color: var(--ok); }
+.tu-meter { position: relative; width: min(100%, 340px); height: 64px; margin: 4px 0; }
+.tu-scale { position: absolute; inset: 0; font-size: 11px; color: var(--muted); font-family: var(--font-mono); background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 18px / 25% 46px repeat-x; border-right: 1px solid var(--line); }
+.tu-scale i { position: absolute; top: 0; font-style: normal; transform: translateX(-50%); }
+.tu-scale i:nth-child(1) { left: 0; transform: none; } .tu-scale i:nth-child(2) { left: 25%; } .tu-scale i:nth-child(3) { left: 50%; } .tu-scale i:nth-child(4) { left: 75%; } .tu-scale i:nth-child(5) { left: auto; right: 0; transform: none; }
+.tu-zone { position: absolute; left: 45%; width: 10%; top: 18px; bottom: 0; border-radius: 6px; background: var(--ok); opacity: 0.2; }
+.tu-needle { position: absolute; left: calc(50% + var(--c, 0) * 1%); top: 14px; bottom: -4px; width: 5px; border-radius: 3px; background: var(--needle); transform: translateX(-50%); transition: left 0.12s ease-out, background 0.2s; }
+.tu-read { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; min-height: 22px; font-size: 14px; color: var(--muted); }
+.tu-read b { color: var(--needle); }
+#tuOud .chip.now { border-color: var(--ok); box-shadow: inset 0 0 0 2px var(--ok); }
+.me-dots { display: flex; flex-wrap: wrap; gap: 10px; }
+.me-dots span { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: var(--cell); color: var(--muted); transition: background 0.05s, transform 0.05s; }
+.me-dots span.first { box-shadow: inset 0 0 0 2px var(--accent); }
+.me-dots span.now { background: var(--accent); color: var(--on-accent); transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) { .tu-needle, .me-dots span { transition: none; } .me-dots span.now { transform: none; } }

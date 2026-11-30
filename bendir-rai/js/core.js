@@ -92,6 +92,8 @@ var PAGES = {
     about: 'A big double-sided drum played with two sticks, often outdoors beside the zorna at weddings and festivals. A heavy curved stick gives the deep beat and a thin stick fills the space around it.' },
   shqashiq: { name: 'Shqashiq', kind: 'perc', sim: 'shq', beat: 'Stambeli',
     about: 'Large iron castanets, one pair in each hand, also called krakeb. They drive stambeli, the trance music of Tunisia, with a fast galloping clatter.' },
+  tuner: { name: 'Tuner', kind: 'tool',
+    about: 'Tune to the maqam, quarter tones included, and keep time with a metronome.' },
   'drum-machine': { name: 'Drum machine', kind: 'groove',
     about: 'Analog-style drums and an acid bass line, for techno, house and acid house, and the 80s pop-raï sound.' },
   oud: { name: 'Oud', kind: 'mel', sound: 'Oud', surface: 'oud', beat: 'Douik',

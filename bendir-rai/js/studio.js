@@ -63,7 +63,7 @@ function stopStudio() {
   $('play').textContent = '▶ Play'; $('play').classList.remove('playing');
   $('fPlay').textContent = '▶ Play a rhythm'; $('fPlay').classList.remove('playing');
 }
-function toggle() { if (state.page === 'compose') { cToggle(); return; } if (state.page === 'drum-machine') { gbToggle(); return; } playing ? stopStudio() : start(); }
+function toggle() { if (state.page === 'tuner') { meToggle(); return; } if (state.page === 'compose') { cToggle(); return; } if (state.page === 'drum-machine') { gbToggle(); return; } playing ? stopStudio() : start(); }
 
 // ---------- percussion simulators ----------
 var drumRow = {}, DRUM_BY = {};
@@ -646,6 +646,7 @@ window.addEventListener('keydown', function (e) {
   }
   if (e.repeat) return;
   var k = e.key.toLowerCase();
+  if (state.page === 'tuner') { if (k === 't') meTap(); return; } // no instrument here: T taps the tempo
   if (k === 'z') setOctave(T().octave - 1);
   else if (k === 'x') setOctave(T().octave + 1);
   else if (k === 'r') holdStart('key', 'roll');
