@@ -3,7 +3,7 @@
 // whole (a new page never runs with old scripts), and come from the cache when offline.
 // Sounds, icons and fonts come from the cache first and are refreshed in the background.
 var CACHE = 'bendir-rai-v2';
-var CODE = ['./', 'css/app.css', 'js/core.js', 'js/audio.js', 'js/studio.js', 'js/compose.js', 'js/drum-machine.js', 'js/app.js'];
+var CODE = ['./', 'css/app.css', 'js/core.js', 'js/audio.js', 'js/voice-fx.js', 'js/studio.js', 'js/compose.js', 'js/drum-machine.js', 'js/app.js'];
 var CORE = CODE.concat(['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 's/drums.json']);
 
 self.addEventListener('install', function (e) {

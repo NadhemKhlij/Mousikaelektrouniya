@@ -103,6 +103,7 @@
       <div class="ctl"><label for="cRoot">Key</label><select id="cRoot"></select></div>
       <div class="ctl"><label for="cScale">Maqam</label><select id="cScale"></select></div>
       <div class="ctl"><label for="cBars">Length</label><select id="cBars"><option value="8">8 bars</option><option value="16">16 bars</option><option value="32">32 bars</option></select></div>
+      <div class="ctl"><label for="cMeter">Time</label><select id="cMeter"><option value="16">4/4</option><option value="12">6/8</option></select></div>
       <button class="chip" id="cLoop" type="button" aria-pressed="true">Loop</button>
       <div class="ctl"><label for="cAdd">Add an instrument</label><select id="cAdd"></select></div>
     </div>
@@ -314,6 +315,7 @@
 <!-- The app, in the order its parts must load. -->
 <script src="js/core.js" defer></script>
 <script src="js/audio.js" defer></script>
+<script src="js/voice-fx.js" defer></script>
 <script src="js/studio.js" defer></script>
 <script src="js/compose.js" defer></script>
 <script src="js/drum-machine.js" defer></script>

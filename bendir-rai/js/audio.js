@@ -3,7 +3,7 @@
 'use strict';
 
 // ---------- audio ----------
-var ctx, master, drumBus, synthBus, delayNode, analyser, noise, bendSrc, trackOut = {}, trackSend = {};
+var ctx, master, drumBus, synthBus, delayNode, analyser, noise, bendSrc, verbIn, trackOut = {}, trackSend = {};
 var cutoffHz = function (s) { return 100 * Math.pow(2, s.cutoff / 100 * 7.2); };
 var attackS = function (s) { return 0.003 + Math.pow(s.attack / 100, 2) * 1.5; };
 var releaseS = function (s) { return 0.04 + Math.pow(s.release / 100, 2) * 2.5; };
@@ -82,6 +82,10 @@ function buildGraph() {
   var buf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), data = buf.getChannelData(0);
   for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   noise = buf;
+  // a vocal reverb (a medium hall): voice tracks send into it
+  verbIn = ctx.createGain(); var hall = ctx.createConvolver(), pre = ctx.createDelay(0.1), len = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (var ch = 0; ch < 2; ch++) { var dd = ir.getChannelData(ch), lpv = 0; for (var j = 0; j < len; j++) { lpv += ((Math.random() * 2 - 1) - lpv) * (0.55 - 0.4 * j / len); dd[j] = lpv * Math.pow(1 - j / len, 2.6); } }
+  hall.buffer = ir; pre.delayTime.value = 0.025; verbIn.connect(pre); pre.connect(hall); hall.connect(master);
   gbBuild();
 }
 // wake the audio engine on the very first touch so the first tap already sounds right

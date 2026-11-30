@@ -475,6 +475,7 @@ function gbNewLine() { // a random acid line in the minor pentatonic, with a few
 }
 function gbToCompose() { // add the drums and the bass line to Compose, 8 bars long
   var g = state.gb, bars = Math.min(8, C.bars), note = $('gbNote');
+  if (SPB() !== 16) { note.textContent = 'Compose is in 6/8. Set its Time to 4/4 first, since these patterns have 16 steps.'; return; }
   if (C.tracks.length > 10) { note.textContent = 'Compose already has ' + C.tracks.length + ' tracks. Remove a couple there first.'; return; }
   var dt = { id: cNew('t'), kind: 'perc', inst: 'machine', vol: 85, mute: false, solo: false, octave: 0, clips: [] }, k = percClip('machine', 0, bars);
   var seq = gbSequence(bars).map(function (i) { return g.pats[i]; });

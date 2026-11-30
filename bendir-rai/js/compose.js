@@ -50,14 +50,31 @@ function validCompose(c) {
 }
 function cNormalize(c) {
   if (!c) return;
-  c.tracks.forEach(function (t) { if (t.kind === 'perc') t.clips.forEach(function (k) { KITS[t.inst].strokes.forEach(function (id) { if (!k.steps[id]) k.steps[id] = new Array(k.len * 16).fill(false); }); }); });
+  c.tracks.forEach(function (t) { if (t.kind === 'perc') t.clips.forEach(function (k) { KITS[t.inst].strokes.forEach(function (id) { if (!k.steps[id]) k.steps[id] = new Array(k.len * SPB()).fill(false); }); }); });
 }
-function percClip(kit, start, len) { var st = {}; KITS[kit].strokes.forEach(function (id) { st[id] = new Array(len * 16).fill(false); }); return { start: start, len: len, steps: st }; }
+// A bar has 16 steps in 4/4 and 12 in 6/8 (four beats of three, like the 12-step Tunisian rhythms).
+function SPB() { return C && C.meter === 12 ? 12 : 16; }
+function BEAT() { return SPB() / 4; }
+function stepSec() { return 60 / C.bpm / BEAT(); }
+function convertMeter(to) {
+  var from = SPB(); if (to === from) return;
+  var mapStep = function (i) { var bar = Math.floor(i / from); return bar * to + Math.min(to - 1, Math.round((i % from) / from * to)); };
+  C.tracks.forEach(function (tr) {
+    tr.clips.forEach(function (k) {
+      if (tr.kind === 'perc') Object.keys(k.steps).forEach(function (id) {
+        var a = new Array(k.len * to).fill(false); k.steps[id].forEach(function (v, i) { if (v && i < k.len * from) a[mapStep(i)] = true; }); k.steps[id] = a;
+      });
+      else if (tr.kind === 'mel') { var seen = {}; k.notes = k.notes.map(function (n) { return { s: mapStep(n.s), r: n.r, l: Math.max(1, Math.round(n.l * to / from)) }; }).filter(function (n) { var key = n.s + ':' + n.r; return seen[key] ? false : (seen[key] = true); }); }
+    });
+  });
+  C.meter = to;
+}
+function percClip(kit, start, len) { var st = {}; KITS[kit].strokes.forEach(function (id) { st[id] = new Array(len * SPB()).fill(false); }); return { start: start, len: len, steps: st }; }
 function fillRhythm(clip, kit, beat) {
   var b = BEATS[beat] || GB_PRESETS[beat];
   KITS[kit].strokes.forEach(function (id) {
-    var pat = b.d[id]; clip.steps[id] = new Array(clip.len * 16).fill(false);
-    if (pat) for (var i = 0; i < clip.len * 16; i++) clip.steps[id][i] = pat[i % 16] === 'x';
+    var pat = b.d[id]; clip.steps[id] = new Array(clip.len * SPB()).fill(false);
+    if (pat) for (var i = 0; i < clip.len * SPB(); i++) clip.steps[id][i] = pat[i % pat.length] === 'x';
   });
 }
 function demoCompose() {
@@ -100,6 +117,7 @@ function ensureOut(id) {
   var tr = C && cTrack(id), o = ctx.createGain();
   if (tr && tr.kind === 'perc') o.connect(drumBus);
   else { o.connect(synthBus); var snd = ctx.createGain(); o.connect(snd); snd.connect(delayNode); trackSend[id] = snd; snd.gain.value = (tr && tr.kind === 'voice' ? tr.echo || 0 : compCache[id] ? compCache[id].delay : 10) / 100 * 0.7; }
+  if (tr && tr.kind === 'voice') { var vs = ctx.createGain(); vs.gain.value = (tr.verb || 0) / 100 * 0.9; o.connect(vs); vs.connect(verbIn); o._verb = vs; }
   trackOut[id] = o; cMix(); return o;
 }
 function cMix() {
@@ -121,24 +139,25 @@ function songEnd() { // the bar after the last clip that is heard
 // Play something into an offline audio context (faster than real time) with its own copy of the mixer.
 function renderOffline(seconds, lead, schedule) {
   var sr = ctx.sampleRate, off = new OfflineAudioContext(2, Math.ceil((lead + seconds) * sr), sr);
-  var live = { ctx: ctx, master: master, drumBus: drumBus, synthBus: synthBus, delayNode: delayNode, analyser: analyser, noise: noise, bendSrc: bendSrc, trackOut: trackOut, trackSend: trackSend, GBN: GBN, ohatG: ohatG, acidV: acidV };
+  var live = { ctx: ctx, master: master, drumBus: drumBus, synthBus: synthBus, delayNode: delayNode, analyser: analyser, noise: noise, bendSrc: bendSrc, verbIn: verbIn, trackOut: trackOut, trackSend: trackSend, GBN: GBN, ohatG: ohatG, acidV: acidV };
   try {
     ctx = off; trackOut = {}; trackSend = {}; ohatG = null; acidV = null;
     buildGraph(); applyMix(); applyGb();
     schedule();
   } finally { // put the live engine back before anything else can play
     ctx = live.ctx; master = live.master; drumBus = live.drumBus; synthBus = live.synthBus; delayNode = live.delayNode; analyser = live.analyser;
-    noise = live.noise; bendSrc = live.bendSrc; trackOut = live.trackOut; trackSend = live.trackSend; GBN = live.GBN; ohatG = live.ohatG; acidV = live.acidV;
+    noise = live.noise; bendSrc = live.bendSrc; verbIn = live.verbIn; trackOut = live.trackOut; trackSend = live.trackSend; GBN = live.GBN; ohatG = live.ohatG; acidV = live.acidV;
   }
   return off.startRendering().then(function (buf) { return { buf: buf, skip: lead - 0.05 }; });
 }
 function renderSong() {
   ensureAudio();
   return loadSounds().then(function () {
-    var sd = 60 / C.bpm / 4, bars = songEnd(), anySolo = C.tracks.some(function (t) { return t.solo; });
-    return renderOffline(bars * 16 * sd + 2.5, 0.3, function () {
+    var sd = stepSec(), bars = songEnd(), anySolo = C.tracks.some(function (t) { return t.solo; });
+    prepareTuning();
+    return renderOffline(bars * SPB() * sd + 2.5, 0.3, function () {
       C.tracks.forEach(function (t) { if (t.kind === 'mel') compTS(t); ensureOut(t.id); });
-      for (var i = 0; i < bars * 16; i++) cStepAt(i, 0.3 + i * sd, sd, anySolo, i === 0);
+      for (var i = 0; i < bars * SPB(); i++) cStepAt(i, 0.3 + i * sd, sd, anySolo, i === 0);
     });
   });
 }
@@ -184,9 +203,9 @@ function streamBytes(bytes, stream) { return new Response(new Blob([bytes]).stre
 function bitsHex(a, n) { var h = ''; for (var i = 0; i < n; i += 4) h += ((a[i] ? 8 : 0) | (a[i + 1] ? 4 : 0) | (a[i + 2] ? 2 : 0) | (a[i + 3] ? 1 : 0)).toString(16); return h.replace(/0+$/, ''); }
 function hexBits(h, n) { var a = new Array(n).fill(false); for (var i = 0; i < h.length && i * 4 < n; i++) { var d = parseInt(h[i], 16) || 0; for (var j = 0; j < 4; j++) if (i * 4 + j < n) a[i * 4 + j] = !!(d & (8 >> j)); } return a; }
 function packSong() {
-  return JSON.stringify({ v: 1, tt: C.title || '', b: C.bpm, n: C.bars, l: C.loop ? 1 : 0, k: state.root, m: state.scale, t: C.tracks.filter(function (tr) { return tr.kind !== 'voice'; }).map(function (tr) {
+  return JSON.stringify({ v: 1, mt: SPB(), tt: C.title || '', b: C.bpm, n: C.bars, l: C.loop ? 1 : 0, k: state.root, m: state.scale, t: C.tracks.filter(function (tr) { return tr.kind !== 'voice'; }).map(function (tr) {
     var o = { k: tr.kind === 'perc' ? 0 : 1, i: tr.inst, v: tr.vol, o: tr.octave || 0, c: tr.clips.map(function (c) {
-      return [c.start, c.len, tr.kind === 'perc' ? KITS[tr.inst].strokes.map(function (id) { return bitsHex(c.steps[id] || [], c.len * 16); })
+      return [c.start, c.len, tr.kind === 'perc' ? KITS[tr.inst].strokes.map(function (id) { return bitsHex(c.steps[id] || [], c.len * SPB()); })
         : [].concat.apply([], c.notes.map(function (n) { return [n.s, n.r, n.l]; }))];
     }) };
     if (tr.mute) o.x = 1; if (tr.solo) o.y = 1;
@@ -197,7 +216,7 @@ function int(v, lo, hi) { v = Math.round(+v); if (!isFinite(v) || v < lo || v > 
 function unpackSong(json) { // checks everything, since a link can contain anything
   var o = JSON.parse(json), saved = C;
   if (o.v !== 1 || !Array.isArray(o.t) || o.t.length > 12 || !SCALES[o.m]) throw new Error('not a song');
-  var c = { bpm: int(o.b, 50, 180), bars: [8, 16, 32].indexOf(+o.n) >= 0 ? +o.n : 8, loop: !!o.l, title: String(o.tt || '').slice(0, 60), tracks: [], nid: 0 };
+  var c = { meter: o.mt === 12 ? 12 : 16, bpm: int(o.b, 50, 180), bars: [8, 16, 32].indexOf(+o.n) >= 0 ? +o.n : 8, loop: !!o.l, title: String(o.tt || '').slice(0, 60), tracks: [], nid: 0 };
   C = c;
   try {
     o.t.forEach(function (t) {
@@ -205,7 +224,7 @@ function unpackSong(json) { // checks everything, since a link can contain anyth
       if (perc ? !KITS[t.i] : !SOUNDS[t.i]) throw new Error('unknown instrument');
       var tr = { id: cNew('t'), kind: perc ? 'perc' : 'mel', inst: t.i, vol: int(t.v, 0, 100), mute: !!t.x, solo: !!t.y, octave: perc ? 0 : int(t.o, 1, 6), clips: [] };
       (t.c || []).forEach(function (a) {
-        var start = int(a[0], 0, c.bars - 1), len = int(a[1], 1, c.bars - start), cols = len * 16, k = { id: cNew('c'), start: start, len: len };
+        var start = int(a[0], 0, c.bars - 1), len = int(a[1], 1, c.bars - start), cols = len * SPB(), k = { id: cNew('c'), start: start, len: len };
         if (!fits(tr, null, start, len)) return;
         if (perc) { k.steps = {}; KITS[t.i].strokes.forEach(function (id, j) { k.steps[id] = hexBits(String((a[2] || [])[j] || '').replace(/[^0-9a-f]/gi, ''), cols); }); }
         else { var f = a[2] || [], notes = []; for (var j = 0; j + 2 < f.length && notes.length < 2000; j += 3) notes.push({ s: int(f[j], 0, cols - 1), r: int(f[j + 1], 0, 14), l: int(f[j + 2], 1, cols) }); k.notes = notes; }
@@ -273,28 +292,28 @@ function fits(tr, clip, start, len) {
 }
 function setLen(tr, clip, len) {
   clip.len = len;
-  if (tr.kind === 'perc') KITS[tr.inst].strokes.forEach(function (id) { var a = clip.steps[id] || []; while (a.length < len * 16) a.push(false); clip.steps[id] = a; });
+  if (tr.kind === 'perc') KITS[tr.inst].strokes.forEach(function (id) { var a = clip.steps[id] || []; while (a.length < len * SPB()) a.push(false); clip.steps[id] = a; });
 }
 
 // playback
 var cPlaying = false, cTimer = null, cStep = 0, cBase = 0, cQ = [], cStart = 0, cEndAt = 0, cLast = null;
 function cSched() {
-  var sd = 60 / C.bpm / 4, total = C.bars * 16, anySolo = C.tracks.some(function (t) { return t.solo; });
+  var sd = stepSec(), total = C.bars * SPB(), anySolo = C.tracks.some(function (t) { return t.solo; });
   while (cBase < ctx.currentTime + 0.12) {
     if (cStep >= total && mic) setTimeout(function () { if (cRec) cRecSet(false); }, Math.max(0, (cBase - ctx.currentTime) * 1000)); // a voice take ends with the song
     if (cStep >= total) { if (C.loop) cStep = 0; else { cEndAt = cBase; clearInterval(cTimer); cTimer = null; return; } }
     cStepAt(cStep, cBase, sd, anySolo, cFirst); cFirst = false;
-    if (state.cClick && cStep % 4 === 0) cClickAt(cBase, cStep % 16 === 0);
+    if (state.cClick && cStep % BEAT() === 0) cClickAt(cBase, cStep % SPB() === 0);
     cQ.push({ step: cStep, time: cBase, sd: sd });
     cStep++; cBase += sd;
   }
 }
 function cStepAt(step, t, sd, anySolo, first) {
-  var bar = Math.floor(step / 16), st = step % 16, vel = st % 4 === 0 ? 1 : 0.8;
+  var bar = Math.floor(step / SPB()), st = step % SPB(), vel = st % BEAT() === 0 ? 1 : 0.8;
   C.tracks.forEach(function (tr) {
     if (tr.mute || (anySolo && !tr.solo)) return;
     var clip = clipAt(tr, bar); if (!clip) return;
-    var ls = (bar - clip.start) * 16 + st;
+    var ls = (bar - clip.start) * SPB() + st;
     if (tr.kind === 'voice') { if (ls === 0 || first) playVoice(tr, clip, t, ls, sd); return; } // a recording starts at its clip, or wherever playing starts
     if (tr.kind === 'perc') {
       drumDest = ensureOut(tr.id); rollLen = sd;
@@ -302,7 +321,7 @@ function cStepAt(step, t, sd, anySolo, first) {
       drumDest = null;
     } else {
       compTS(tr); ensureOut(tr.id);
-      clip.notes.forEach(function (n) { if (n.s === ls) playNote(tr.id, cMidi(tr, n.r), t, Math.min(n.l, clip.len * 16 - n.s) * sd * 0.95, false, 0.85); });
+      clip.notes.forEach(function (n) { if (n.s === ls) playNote(tr.id, cMidi(tr, n.r), t, Math.min(n.l, clip.len * SPB() - n.s) * sd * 0.95, false, 0.85); });
     }
   });
 }
@@ -311,7 +330,8 @@ function cPlay() {
   if (playing) stopStudio();
   Promise.race([loadSounds(), new Promise(function (r) { setTimeout(r, 1500); })]).then(function () {
     if (cPlaying) return;
-    cPlaying = true; cFirst = true; cStep = Math.min(cStart, C.bars - 1) * 16; cBase = ctx.currentTime + 0.06; cQ = []; cEndAt = 0; cLast = null;
+    prepareTuning();
+    cPlaying = true; cFirst = true; cStep = Math.min(cStart, C.bars - 1) * SPB(); cBase = ctx.currentTime + 0.06; cQ = []; cEndAt = 0; cLast = null;
     cMix(); cSched(); cTimer = setInterval(cSched, 25);
     $('cPlay').textContent = '■ Stop'; $('cPlay').classList.add('playing');
   });
@@ -326,11 +346,11 @@ function cStop() {
   voiceSrcs.forEach(function (v) { try { v.stop(); } catch (e) {} }); voiceSrcs = [];
   cPlaying = false; clearInterval(cTimer); cTimer = null; cQ = [];
   $('cPlay').textContent = '▶ Play'; $('cPlay').classList.remove('playing');
-  cPlayhead(cStart * 16);
+  cPlayhead(cStart * SPB());
 }
 function cToggle() { cPlaying ? cStop() : cPlay(); }
 var playheadEl = null;
-function cPlayhead(step) { if (playheadEl) playheadEl.style.left = 'calc(var(--hw) + var(--bw) * ' + (step / 16) + ')'; }
+function cPlayhead(step) { if (playheadEl) playheadEl.style.left = 'calc(var(--hw) + var(--bw) * ' + (step / SPB()) + ')'; }
 function cFrame() {
   var now = ctx.currentTime;
   while (cQ.length && cQ[0].time <= now) cLast = cQ.shift();
@@ -340,11 +360,11 @@ function cFrame() {
 
 // timeline
 function clipSVG(tr, clip) {
-  var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), cols = clip.len * 16, rows;
+  var ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), cols = clip.len * SPB(), rows;
   svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('aria-hidden', 'true');
   var rect = function (x, y, w, h) { var r = document.createElementNS(ns, 'rect'); r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('fill', 'currentColor'); svg.appendChild(r); };
   if (tr.kind === 'voice') { // the waveform of the recording
-    rows = 2; var b = voiceBufs[clip.audio], sd = 60 / C.bpm / 4;
+    rows = 2; var b = voiceBufs[clip.audio], sd = stepSec();
     if (b) {
       var d = b.getChannelData(0), n = cols * 2, peak = 0.0001, vals = [];
       for (var q = 0; q < n; q++) {
@@ -408,9 +428,9 @@ function cRender() {
     wireLane(lane, tr);
     row.appendChild(head); row.appendChild(lane); tl.appendChild(row);
   });
-  playheadEl = el('div', 'playhead'); tl.appendChild(playheadEl); cPlayhead(cPlaying && cLast ? cLast.step : cStart * 16);
+  playheadEl = el('div', 'playhead'); tl.appendChild(playheadEl); cPlayhead(cPlaying && cLast ? cLast.step : cStart * SPB());
   if (document.activeElement !== $('cTitle')) $('cTitle').value = C.title || '';
-  $('cBpmOut').textContent = C.bpm; $('cBpm').value = C.bpm; $('cBars').value = C.bars; $('cRoot').value = state.root; $('cScale').value = state.scale;
+  $('cBpmOut').textContent = C.bpm; $('cBpm').value = C.bpm; $('cBars').value = C.bars; $('cMeter').value = SPB(); $('cRoot').value = state.root; $('cScale').value = state.scale;
   $('cLoop').classList.toggle('sel', C.loop); $('cLoop').setAttribute('aria-pressed', C.loop);
   cEditor(); cPlayArea(); markHist();
 }
@@ -473,16 +493,16 @@ function cEditor() {
     btn('Octave −', function () { tr.octave = Math.max(1, tr.octave - 1); compTS(tr); cEditor(); save(); });
     btn('Octave +', function () { tr.octave = Math.min(6, tr.octave + 1); compTS(tr); cEditor(); save(); });
   }
-  if (tr.kind !== 'voice') btn('Clear', function () { if (tr.kind === 'perc') KITS[tr.inst].strokes.forEach(function (id) { clip.steps[id] = new Array(clip.len * 16).fill(false); }); else clip.notes = []; refreshClip(tr, clip); cEditor(); save(); });
+  if (tr.kind !== 'voice') btn('Clear', function () { if (tr.kind === 'perc') KITS[tr.inst].strokes.forEach(function (id) { clip.steps[id] = new Array(clip.len * SPB()).fill(false); }); else clip.notes = []; refreshClip(tr, clip); cEditor(); save(); });
   btn('Delete clip', function () { tr.clips = tr.clips.filter(function (k) { return k !== clip; }); cSel = null; cRender(); save(); });
   box.appendChild(head);
   box.style.setProperty('--accent', tr.kind === 'perc' ? 'var(--drum)' : 'var(--synth)');
   if (tr.kind === 'perc') percEditor(box, tr, clip); else if (tr.kind === 'voice') voiceEditor(box, tr, clip); else rollEditor(box, tr, clip);
 }
 function percEditor(box, tr, clip) {
-  var kit = KITS[tr.inst], cols = clip.len * 16;
-  var fills = Object.keys(BEATS).filter(function (b) { return BEATS[b].steps === 16 && kit.strokes.some(function (id) { return BEATS[b].d[id]; }); });
-  if (tr.inst === 'machine') fills = Object.keys(GB_PRESETS).concat(fills.filter(function (b) { return !GB_PRESETS[b]; }));
+  var kit = KITS[tr.inst], cols = clip.len * SPB();
+  var fills = Object.keys(BEATS).filter(function (b) { return BEATS[b].steps === SPB() && kit.strokes.some(function (id) { return BEATS[b].d[id]; }); });
+  if (tr.inst === 'machine' && SPB() === 16) fills = Object.keys(GB_PRESETS).concat(fills.filter(function (b) { return !GB_PRESETS[b]; }));
   if (fills.length) {
     var fr = el('div', 'ctl'), ch = el('div', 'chips'); fr.appendChild(el('span', 'lbl', 'Fill with a rhythm'));
     fills.forEach(function (b) { var x = el('button', 'chip', b); x.type = 'button'; x.addEventListener('click', function () { fillRhythm(clip, tr.inst, b); refreshClip(tr, clip); cEditor(); save(); }); ch.appendChild(x); });
@@ -493,8 +513,8 @@ function percEditor(box, tr, clip) {
   kit.strokes.forEach(function (id) {
     g.appendChild(el('span', 'lab', DRUM_BY[id].name));
     for (var i = 0; i < cols; i++) (function (i) {
-      var b = el('button', 'cell' + (Math.floor(i / 4) % 2 === 0 ? ' alt' : '') + (i % 16 === 0 && i > 0 ? ' bar' : '')); b.type = 'button';
-      b.setAttribute('aria-label', DRUM_BY[id].name + ', bar ' + (clip.start + Math.floor(i / 16) + 1) + ', step ' + (i % 16 + 1));
+      var b = el('button', 'cell' + (Math.floor(i / BEAT()) % 2 === 0 ? ' alt' : '') + (i % SPB() === 0 && i > 0 ? ' bar' : '')); b.type = 'button';
+      b.setAttribute('aria-label', DRUM_BY[id].name + ', bar ' + (clip.start + Math.floor(i / SPB()) + 1) + ', step ' + (i % SPB() + 1));
       var set = function (v) {
         if (clip.steps[id][i] === v) return;
         clip.steps[id][i] = v; setCell(b, v); refreshClip(tr, clip); save();
@@ -514,8 +534,8 @@ function percEditor(box, tr, clip) {
 }
 var lastLen = 2;
 function rollEditor(box, tr, clip) {
-  var cols = clip.len * 16, sc = el('div', 'ced-scroll'), roll = el('div', 'roll'), keys = el('div', 'keys'), area = el('div', 'area'), sca = SCALES[state.scale];
-  area.style.setProperty('--cols', cols); area.setAttribute('role', 'group'); area.setAttribute('aria-label', 'Notes of this clip');
+  var cols = clip.len * SPB(), sc = el('div', 'ced-scroll'), roll = el('div', 'roll'), keys = el('div', 'keys'), area = el('div', 'area'), sca = SCALES[state.scale];
+  area.style.setProperty('--cols', cols); area.style.setProperty('--barw', (SPB() * 24) + 'px'); area.style.setProperty('--beatw', (BEAT() * 24) + 'px'); area.setAttribute('role', 'group'); area.setAttribute('aria-label', 'Notes of this clip');
   for (var r = 14; r >= 0; r--) {
     var d = sca[r % 7], pc = (state.root + d) % 12, oct = tr.octave + Math.floor((state.root + d + 12 * Math.floor(r / 7)) / 12);
     keys.appendChild(el('div', r % 7 === 0 ? 'root' : '', pcName(pc) + ' ' + oct));
@@ -585,10 +605,10 @@ function cPlayArea() {
   else { compTS(t); render(true); }
 }
 function cPos() { // where the song is now, in steps, allowing for the delay before sound reaches the speakers
-  var sd = 60 / C.bpm / 4, now = ctx.currentTime - (ctx.outputLatency || 0);
+  var sd = stepSec(), now = ctx.currentTime - (ctx.outputLatency || 0);
   return cStep - (cBase - now) / sd;
 }
-function cWrap(step) { var n = C.bars * 16; return ((Math.round(step) % n) + n) % n; }
+function cWrap(step) { var n = C.bars * SPB(); return ((Math.round(step) % n) + n) % n; }
 function cRecTrack(kind) { var t = cRec && cPlaying && cKeysSel && cTrack(cKeysSel); return t && t.kind === kind ? t : null; }
 function clipFor(tr, bar) { // the clip at this bar, or a new one-bar clip if there is room
   var k = clipAt(tr, bar); if (k) return k;
@@ -600,8 +620,8 @@ function clipFor(tr, bar) { // the clip at this bar, or a new one-bar clip if th
 function recShow(tr, clip) { refreshClip(tr, clip); if (cSel && cSel.c === clip.id) cEditor(); save(); }
 function cRecordHit(id) {
   var tr = cRecTrack('perc'); if (!tr || KITS[tr.inst].strokes.indexOf(id) < 0) return;
-  var step = cWrap(cPos()), bar = Math.floor(step / 16), clip = clipFor(tr, bar); if (!clip) return;
-  var ls = (bar - clip.start) * 16 + step % 16;
+  var step = cWrap(cPos()), bar = Math.floor(step / SPB()), clip = clipFor(tr, bar); if (!clip) return;
+  var ls = (bar - clip.start) * SPB() + step % SPB();
   if (!clip.steps[id][ls]) { clip.steps[id][ls] = true; recShow(tr, clip); }
 }
 function cRecNoteOn(key, midi) {
@@ -611,11 +631,11 @@ function cRecNoteOn(key, midi) {
 function cRecNoteOff(key) {
   var r = recOpen[key]; if (!r) return; delete recOpen[key];
   if (!cPlaying) return;
-  var tr = r.tr, s = cWrap(r.pos), len = Math.max(1, Math.round(cPos() - r.pos)), bar = Math.floor(s / 16), clip = clipFor(tr, bar); if (!clip) return;
+  var tr = r.tr, s = cWrap(r.pos), len = Math.max(1, Math.round(cPos() - r.pos)), bar = Math.floor(s / SPB()), clip = clipFor(tr, bar); if (!clip) return;
   var best = 0; for (var i = 1; i <= 14; i++) if (Math.abs(cMidi(tr, i) - r.midi) < Math.abs(cMidi(tr, best) - r.midi)) best = i;
-  var ls = (bar - clip.start) * 16 + s % 16;
-  while (ls + len > clip.len * 16 && fits(tr, clip, clip.start, clip.len + 1)) setLen(tr, clip, clip.len + 1); // a long note makes its clip longer
-  len = Math.min(len, clip.len * 16 - ls);
+  var ls = (bar - clip.start) * SPB() + s % SPB();
+  while (ls + len > clip.len * SPB() && fits(tr, clip, clip.start, clip.len + 1)) setLen(tr, clip, clip.len + 1); // a long note makes its clip longer
+  len = Math.min(len, clip.len * SPB() - ls);
   if (clip.notes.some(function (n) { return n.s === ls && n.r === best; })) return; // already there from an earlier pass
   clip.notes.push({ s: ls, r: best, l: len }); recShow(tr, clip);
 }
@@ -651,9 +671,28 @@ function loadVoice(key) {
   if (voiceBufs[key]) return Promise.resolve(voiceBufs[key]);
   return audioGet(key).then(function (v) { if (v && v.pcm) voiceBufs[key] = pcmToBuffer(v); return voiceBufs[key]; });
 }
+// Pitch correction works on the whole take ahead of time; corrected takes are kept until the setting,
+// the key or the maqam changes.
+var tunedBufs = {};
+function tuneSig(tr) { return [tr.tune || 0, state.root, state.scale].join('|'); }
+function takeFor(tr, clip) { var b = voiceBufs[clip.audio], c = tunedBufs[clip.audio]; return tr.tune && c && c.sig === tuneSig(tr) ? c.buf : b; }
+function prepareTuning() { // returns how many takes were corrected now
+  var done = 0;
+  C.tracks.forEach(function (tr) {
+    if (tr.kind !== 'voice' || !tr.tune) return;
+    tr.clips.forEach(function (k) {
+      var b = voiceBufs[k.audio], c = tunedBufs[k.audio], sig = tuneSig(tr);
+      if (!b || (c && c.sig === sig)) return;
+      var y = correctPitch(b.getChannelData(0), b.sampleRate, tr.tune, state.root, SCALES[state.scale]);
+      var nb = new AudioBuffer({ length: y.length, sampleRate: b.sampleRate, numberOfChannels: 1 }); nb.getChannelData(0).set(y);
+      tunedBufs[k.audio] = { sig: sig, buf: nb }; done++;
+    });
+  });
+  return done;
+}
 function playVoice(tr, clip, t, ls, sd) {
-  var b = voiceBufs[clip.audio]; if (!b) return;
-  var from = (clip.off || 0) + (clip.nudge || 0) + ls * sd, dur = (clip.len * 16 - ls) * sd, delay = 0;
+  var b = takeFor(tr, clip); if (!b) return;
+  var from = (clip.off || 0) + (clip.nudge || 0) + ls * sd, dur = (clip.len * SPB() - ls) * sd, delay = 0;
   if (from < 0) { delay = -from; from = 0; dur -= delay; }
   if (from >= b.duration || dur <= 0.01) return;
   var src = ctx.createBufferSource(), g = ctx.createGain(), end = t + delay + Math.min(dur, b.duration - from);
@@ -663,7 +702,7 @@ function playVoice(tr, clip, t, ls, sd) {
   src.connect(g); g.connect(ensureOut(tr.id)); src.start(t + delay, from); src.stop(end + 0.02);
   if (!(ctx instanceof OfflineAudioContext)) voiceSrcs.push(src);
 }
-function cPosAt(T) { var sd = 60 / C.bpm / 4; return cStep - (cBase - T) / sd; }
+function cPosAt(T) { var sd = stepSec(); return cStep - (cBase - T) / sd; }
 // The microphone is read sample by sample (an audio worklet), so every piece knows exactly when it was heard.
 var REC_CODE = "class R extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(4096);this.n=0;this.t=0}" +
   "process(i){var c=i[0]&&i[0][0];if(!c)return true;if(this.n===0)this.t=currentTime;var m=Math.min(c.length,4096-this.n);this.b.set(c.subarray(0,m),this.n);this.n+=m;" +
@@ -695,12 +734,12 @@ function micStop() {
   var m = mic; mic = null; if (!m) return;
   try { m.stream.getTracks().forEach(function (t) { t.stop(); }); m.src.disconnect(); m.node.disconnect(); m.sink.disconnect(); } catch (e) {}
   var tr = cTrack(cKeysSel); if (!tr || tr.kind !== 'voice' || !m.chunks.length) return;
-  var sd = 60 / C.bpm / 4, sr = ctx.sampleRate, total = m.chunks.reduce(function (a, c) { return a + c.length; }, 0);
+  var sd = stepSec(), sr = ctx.sampleRate, total = m.chunks.reduce(function (a, c) { return a + c.length; }, 0);
   var data = new Float32Array(total), o = 0; m.chunks.forEach(function (c) { data.set(c, o); o += c.length; });
   // The singer hears the music late (output delay) and the microphone hears them late (input delay): move the take earlier by both.
   var lat = (ctx.outputLatency || ctx.baseLatency || 0) + m.inLat, startPos = m.firstPos - lat / sd;
-  var bar = Math.max(0, Math.floor(startPos / 16)), lead = (startPos - bar * 16) * sd;
-  var len = Math.max(1, Math.min(C.bars - bar, Math.ceil((lead + total / sr) / (16 * sd))));
+  var bar = Math.max(0, Math.floor(startPos / SPB())), lead = (startPos - bar * SPB()) * sd;
+  var len = Math.max(1, Math.min(C.bars - bar, Math.ceil((lead + total / sr) / (SPB() * sd))));
   var key = 'voice-' + Date.now().toString(36), i16 = new Int16Array(total);
   for (var i = 0; i < total; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(data[i] * 32767)));
   var buf = new AudioBuffer({ length: total, sampleRate: sr, numberOfChannels: 1 }); buf.getChannelData(0).set(data); voiceBufs[key] = buf;
@@ -708,6 +747,7 @@ function micStop() {
   var clip = { id: cNew('c'), start: bar, len: len, audio: key, off: -lead };
   tr.clips.push(clip); cSel = { t: tr.id, c: clip.id };
   audioPut(key, { sr: sr, pcm: i16.buffer }).then(function () { save(); });
+  if (tr.tune) prepareTuning();
   cRender(); save();
 }
 function cMicError(e) {
@@ -717,13 +757,40 @@ function cMicError(e) {
     : 'The microphone cannot be used here. Open the app on its own site (nadhemkhlij.github.io) in Chrome, Firefox or Safari.';
 }
 function voiceEditor(box, tr, clip) {
-  var sd = 60 / C.bpm / 4, b = voiceBufs[clip.audio];
+  var sd = stepSec(), b = voiceBufs[clip.audio];
   var wave = el('div', 'voice-wave'); wave.appendChild(clipSVG(tr, clip)); box.appendChild(wave);
   if (!b) { box.appendChild(el('p', 'hint', 'This recording is not stored in this browser, so it cannot play here. Recordings stay on the device they were made on.')); return; }
+  // singing effects: pitch correction to the maqam, echo and reverb
+  var fx = el('div', 'ctl'), fl = el('span', 'lbl', 'Pitch correction'), fc = el('div', 'chips'), status = el('p', 'hint');
+  status.setAttribute('role', 'status');
+  var TUNES = [['Off', 0], ['Natural', 35], ['Strong', 70], ['Hard (raï autotune)', 100]];
+  var markTune = function () { Array.prototype.forEach.call(fc.children, function (c, i) { var on = (tr.tune || 0) === TUNES[i][1]; c.classList.toggle('sel', on); c.setAttribute('aria-pressed', on); }); };
+  var applyTune = function (v) {
+    tr.tune = v; markTune(); save();
+    if (!v) { status.textContent = 'Your voice plays as you sang it.'; return; }
+    status.textContent = 'Tuning your voice…';
+    setTimeout(function () { // let the message show before the work starts
+      prepareTuning();
+      status.textContent = 'Notes now move to the nearest note of ' + NOTE_NAMES[state.root] + ' ' + $('scale').selectedOptions[0].textContent.replace(/ \(.*\)/, '') + (SCALES[state.scale].some(function (d) { return d % 1; }) ? ', quarter tones included' : '') + '. Changing the key or maqam re-tunes it.';
+    }, 30);
+  };
+  TUNES.forEach(function (a) { var x = el('button', 'chip', a[0]); x.type = 'button'; x.addEventListener('click', function () { applyTune(a[1]); }); fc.appendChild(x); });
+  markTune(); fx.appendChild(fl); fx.appendChild(fc); box.appendChild(fx);
   var row = el('div', 'knobs');
   var ec = el('div', 'ctl'), el1 = el('label', '', 'Echo'), ei = el('input'); el1.setAttribute('for', 'cVoiceEcho'); ei.id = 'cVoiceEcho'; ei.type = 'range'; ei.min = 0; ei.max = 100; ei.value = tr.echo || 0;
   ei.addEventListener('input', function () { tr.echo = +ei.value; if (trackSend[tr.id]) trackSend[tr.id].gain.setTargetAtTime(tr.echo / 100 * 0.7, ctx.currentTime, 0.02); save(); });
   ec.appendChild(el1); ec.appendChild(ei); row.appendChild(ec);
+  var rc = el('div', 'ctl'), rl = el('label', '', 'Reverb'), ri = el('input'); rl.setAttribute('for', 'cVoiceVerb'); ri.id = 'cVoiceVerb'; ri.type = 'range'; ri.min = 0; ri.max = 100; ri.value = tr.verb || 0;
+  ri.addEventListener('input', function () { tr.verb = +ri.value; var o = trackOut[tr.id]; if (o && o._verb) o._verb.gain.setTargetAtTime(tr.verb / 100 * 0.9, ctx.currentTime, 0.02); save(); });
+  rc.appendChild(rl); rc.appendChild(ri); row.appendChild(rc);
+  var pc = el('div', 'ctl'), pb = el('button', 'chip', 'Raï voice'); pb.type = 'button'; pb.title = 'Hard pitch correction, echo and reverb';
+  pb.addEventListener('click', function () {
+    tr.echo = 30; tr.verb = 35; ei.value = 30; ri.value = 35;
+    if (trackSend[tr.id]) trackSend[tr.id].gain.setTargetAtTime(0.21, ctx.currentTime, 0.02);
+    var o = trackOut[tr.id]; if (o && o._verb) o._verb.gain.setTargetAtTime(0.315, ctx.currentTime, 0.02);
+    applyTune(100);
+  });
+  pc.appendChild(el('span', 'lbl', 'One click')); pc.appendChild(pb); row.appendChild(pc);
   var nd = el('div', 'ctl'), shift = el('span', 'lbl'), chips = el('div', 'chips');
   var showShift = function () { var ms = Math.round((clip.nudge || 0) * 1000); shift.textContent = 'Timing: ' + (ms > 0 ? ms + ' ms earlier' : ms < 0 ? -ms + ' ms later' : 'as recorded'); };
   [['◀ 10 ms earlier', 0.01], ['10 ms later ▶', -0.01]].forEach(function (a) {
@@ -731,7 +798,7 @@ function voiceEditor(box, tr, clip) {
     x.addEventListener('click', function () { clip.nudge = Math.round(((clip.nudge || 0) + a[1]) * 1000) / 1000; showShift(); refreshClip(tr, clip); save(); });
     chips.appendChild(x);
   });
-  showShift(); nd.appendChild(shift); nd.appendChild(chips); row.appendChild(nd); box.appendChild(row);
+  showShift(); nd.appendChild(shift); nd.appendChild(chips); row.appendChild(nd); box.appendChild(row); box.appendChild(status);
   box.appendChild(el('p', 'hint', 'A take of ' + b.duration.toFixed(1) + ' seconds. If your voice sounds a little behind or ahead of the beat, move it 10 ms at a time. Drag the clip to move it by bars, or record again over it to replace it.'));
 }
 
@@ -769,6 +836,9 @@ Array.prototype.forEach.call($('scale').options, function (o) { $('cScale').appe
 $('cRoot').addEventListener('change', function () { state.root = +this.value; autoQt(); cRender(); render(true); save(); });
 $('cScale').addEventListener('change', function () { state.scale = this.value; autoQt(); cRender(); render(true); save(); });
 $('cBpm').addEventListener('input', function () { C.bpm = +this.value; $('cBpmOut').textContent = C.bpm; save(); });
+$('cMeter').addEventListener('change', function () { // notes and hits keep their place in the bar
+  if (cPlaying) cStop(); convertMeter(+this.value); cRender(); save();
+});
 $('cBars').addEventListener('change', function () { C.bars = +this.value; cStart = Math.min(cStart, C.bars - 1); cRender(); save(); });
 $('cLoop').addEventListener('click', function () { C.loop = !C.loop; cRender(); save(); });
 $('cPlay').addEventListener('click', cToggle);
@@ -795,7 +865,7 @@ $('cHome').addEventListener('click', function () { cStart = 0; if (cPlaying) { c
     if (C.tracks.length >= 12) return;
     var kind = v.split(':')[0], inst = v.slice(kind.length + 1);
     var t = { id: cNew('t'), kind: kind, inst: inst, vol: kind === 'voice' ? 85 : 75, mute: false, solo: false, octave: kind === 'mel' ? SOUNDS[inst].octave : 0, clips: [] };
-    if (kind === 'voice') { t.echo = 15; cKeysSel = t.id; }
+    if (kind === 'voice') { t.echo = 15; t.verb = 20; t.tune = 0; cKeysSel = t.id; }
     C.tracks.push(t); loadSounds(); cRender(); save();
     $('tlWrap').scrollIntoView({ block: 'nearest' });
   });
