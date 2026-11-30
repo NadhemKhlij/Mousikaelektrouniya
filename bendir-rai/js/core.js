@@ -2,7 +2,7 @@
 // Part of one app split over several files: they share one scope and load in order (see index.html).
 'use strict';
 
-var STEPS = 16, ROWS = 8, NPAT = 4, LETTERS = ['A', 'B', 'C', 'D'];
+var STEPS = 16, ROWS = 8, NPAT = 4, MAXBARS = 4, LETTERS = ['A', 'B', 'C', 'D'];
 var $ = function (id) { return document.getElementById(id); };
 function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -61,8 +61,9 @@ var BEATS = {
 
 // ---------- state ----------
 function blankDrums() { var o = {}; DRUMS.forEach(function (d) { o[d.id] = new Array(STEPS).fill(false); }); return o; }
-function blankGrid() { var m = []; for (var r = 0; r < ROWS; r++) m.push(new Array(STEPS).fill(false)); return m; }
-function blankPattern() { var n = {}; TRACKS.forEach(function (t) { n[t.id] = blankGrid(); }); return { steps: 16, beat: '', drums: blankDrums(), notes: n }; }
+// A pattern's drums are one bar long; its melody parts can be 1, 2 or 4 bars (bar b, step i is index b * STEPS + i).
+function blankGrid() { var m = []; for (var r = 0; r < ROWS; r++) m.push(new Array(STEPS * MAXBARS).fill(false)); return m; }
+function blankPattern() { var n = {}; TRACKS.forEach(function (t) { n[t.id] = blankGrid(); }); return { steps: 16, bars: 1, beat: '', drums: blankDrums(), notes: n }; }
 function trackFromSound(name, level) {
   var s = SOUNDS[name], o = { sound: name, level: level, mute: false, orn: false };
   SOUND_KEYS.forEach(function (k) { o[k] = s[k]; });
@@ -149,6 +150,10 @@ function patternEmpty(p) {
   return !any(p.drums) && !any(p.notes);
 }
 
+function fitBars(p) { // patterns saved before longer melodies had one bar of notes
+  p.bars = [1, 2, 4].indexOf(p.bars) >= 0 ? p.bars : 1;
+  TRACKS.forEach(function (t) { p.notes[t.id].forEach(function (row) { while (row.length < STEPS * MAXBARS) row.push(false); row.length = STEPS * MAXBARS; }); });
+}
 var saveTimer, STORE = 'bendir-rai-4';
 function save() {
   clearTimeout(saveTimer);
@@ -167,13 +172,14 @@ function save() {
           else if (p.drums[d.id].length !== STEPS) throw 0;
         });
         TRACKS.forEach(function (t) { if (!p.notes[t.id] || p.notes[t.id].length !== ROWS) throw 0; });
+        fitBars(p);
       });
       TRACKS.forEach(function (t) { if (!s.tracks[t.id]) throw 0; });
       Object.assign(state.levels, s.levels || {}); delete s.levels;
       delete s.page;
       if (s.practice) {
         if (s.practice.steps !== 12 && s.practice.steps !== 16) s.practice = null;
-        else DRUMS.forEach(function (d) { if (!s.practice.drums[d.id]) s.practice.drums[d.id] = new Array(STEPS).fill(false); });
+        else { DRUMS.forEach(function (d) { if (!s.practice.drums[d.id]) s.practice.drums[d.id] = new Array(STEPS).fill(false); }); fitBars(s.practice); }
       }
       if (s.tracks && !s.tracks.solo) delete s.tracks.solo;
       Object.assign(state, s); state.rec = false; ok = true;

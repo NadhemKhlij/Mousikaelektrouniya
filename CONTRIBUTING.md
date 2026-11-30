@@ -32,7 +32,7 @@ The main app lives in `bendir-rai/`:
 |---|---|
 | `index.html` | The page structure (every panel and control), the link-preview tags, and the list of scripts. |
 | `css/app.css` | All the styles. Colours are tokens at the top, with the dark-mode values just below. |
-| `js/core.js` | The music data (`DRUMS`, `SCALES`, `SOUNDS`, `BEATS`, `PAGES`), the saved state, and `save`. |
+| `js/core.js` | The music data (`DRUMS`, `SCALES`, `SOUNDS`, `BEATS`, `PAGES`), the saved state, and `save`. A studio pattern's drums are one bar; its melody grids hold `MAXBARS` (4) bars, of which `p.bars` play, with bar `b`, step `i` at index `b * STEPS + i`. |
 | `js/audio.js` | The audio engine: mixer, sound packs, drum voices, the oud model, melodic voices. |
 | `js/voice-fx.js` | Pitch correction for recorded voices: pitch detection (YIN) and pitch shifting (PSOLA). It has no page code, so it also runs in Node for testing. |
 | `js/studio.js` | The studio: sequencer, percussion simulators, step grids, song bar, tracks, keyboard, oud neck and flute, and the song's download and share link (`#studio=`). |

@@ -4,16 +4,19 @@
 
 // ---------- sequencer ----------
 var playing = false, timer = null, stepIdx = 0, baseTime = 0, queue = [], shown = -1, skip = {};
-var playPat = 0, chainPos = 0, prevHad = {};
+var playPat = 0, chainPos = 0, prevHad = {}, playBar = 0;
 function schedule() {
   while (baseTime < ctx.currentTime + 0.12) {
     var p = patAt(playPat), n = p.steps;
     if (stepIdx >= n) stepIdx = 0;
-    var sd = stepDurFor(p), t = baseTime + swingAt(p, stepIdx), ids = studioStep(p, stepIdx, t, sd, prevHad, skip);
-    queue.push({ step: stepIdx, time: t, ids: ids, pat: playPat, pos: chainPos });
+    if (playBar >= (p.bars || 1)) playBar = 0;
+    var sd = stepDurFor(p), t = baseTime + swingAt(p, stepIdx), ids = studioStep(p, stepIdx, t, sd, prevHad, skip, playBar);
+    queue.push({ step: stepIdx, time: t, ids: ids, pat: playPat, pos: chainPos, bar: playBar });
     stepIdx++; baseTime += sd;
     if (stepIdx >= n) { // end of the bar: decide what plays next
       stepIdx = 0;
+      if (++playBar < (p.bars || 1)) continue; // the melody has more bars: same pattern again
+      playBar = 0;
       if (state.page) playPat = -1;
       else if (state.mode === 'song' && state.chain.length) { chainPos = (chainPos + 1) % state.chain.length; playPat = state.chain[chainPos]; }
       else playPat = state.cur;
@@ -21,18 +24,18 @@ function schedule() {
   }
 }
 function swingAt(p, i) { return i % 2 && p.steps === 16 ? state.swing / 100 * stepDurFor(p) * 0.66 : 0; }
-function studioStep(p, i, t, sd, had, skipUntil) { // plays one step of a pattern; returns the drums it hit
-  var n = p.steps, vel = i % (n === 12 ? 3 : 4) === 0 ? 1 : 0.8, ids = [];
+function studioStep(p, i, t, sd, had, skipUntil, bar) { // plays one step of a pattern; returns the drums it hit
+  var n = p.steps, o = (bar || 0) % (p.bars || 1) * STEPS, vel = i % (n === 12 ? 3 : 4) === 0 ? 1 : 0.8, ids = [];
   rollLen = sd;
   DRUMS.forEach(function (d) { if (p.drums[d.id][i] && !(skipUntil[d.id] > t)) { hit(d.id, t, vel); ids.push(d.id); } });
   TRACKS.forEach(function (tr) {
     var grid = p.notes[tr.id], any = false;
     for (var r = 0; r < ROWS; r++) {
-      if (!grid[r][i]) continue;
+      if (!grid[r][o + i]) continue;
       any = true;
       if (tr.id === 'chords') {
-        if (i > 0 && grid[r][i - 1]) continue; // already sounding: this step holds it
-        var len = 1; while (i + len < n && grid[r][i + len]) len++;
+        if (i > 0 && grid[r][o + i - 1]) continue; // already sounding: this step holds it
+        var len = 1; while (i + len < n && grid[r][o + i + len]) len++;
         playChord(r, t, len * sd * 0.96);
       } else playNote(tr.id, degMidi(tr.id, r), t, sd * 0.92, had[tr.id]);
     }
@@ -50,7 +53,7 @@ function begin() {
   if (playing) return;
   chainPos = 0;
   playPat = state.page ? -1 : state.mode === 'song' && state.chain.length ? state.chain[0] : state.cur;
-  playing = true; stepIdx = 0; baseTime = ctx.currentTime + 0.06; queue = []; prevHad = {};
+  playing = true; stepIdx = 0; playBar = 0; baseTime = ctx.currentTime + 0.06; queue = []; prevHad = {};
   schedule(); timer = setInterval(schedule, 25);
   $('play').textContent = '■ Stop'; $('play').classList.add('playing');
   $('fPlay').textContent = '■ Stop'; $('fPlay').classList.add('playing');
@@ -243,14 +246,26 @@ $('viewButtons').addEventListener('click', function () { state.percView = 'butto
 $('guide').addEventListener('click', function () { state.guide = !state.guide; if (!state.guide) setCues([]); render(true); save(); });
 
 // ---------- step grids ----------
-var cols = []; for (var c = 0; c < STEPS; c++) cols.push([]);
+var cols = [], melCols = []; for (var c = 0; c < STEPS; c++) { cols.push([]); melCols.push([]); }
 var stepRows = [], rulers = [], melCells = [], melNames = [];
-function showStep(n) {
-  if (n === shown) return;
-  if (shown >= 0) cols[shown].forEach(function (e) { e.classList.remove('now'); });
-  if (n >= 0) cols[n].forEach(function (e) { e.classList.add('now'); });
-  shown = n;
+var shownMel = -1, shownBar = -1;
+function showStep(n, bar) {
+  var m = n >= 0 && (bar || 0) === melBar() ? n : -1;
+  if (n !== shown) {
+    if (shown >= 0) cols[shown].forEach(function (e) { e.classList.remove('now'); });
+    if (n >= 0) cols[n].forEach(function (e) { e.classList.add('now'); });
+    shown = n;
+  }
+  if (m !== shownMel) {
+    if (shownMel >= 0) melCols[shownMel].forEach(function (e) { e.classList.remove('now'); });
+    if (m >= 0) melCols[m].forEach(function (e) { e.classList.add('now'); });
+    shownMel = m;
+  }
+  var b = n >= 0 ? bar || 0 : -1;
+  if (b !== shownBar) { barChips.forEach(function (c, i) { c.classList.toggle('now', i === b); }); shownBar = b; }
 }
+function melBar() { return Math.min(state.melBar || 0, (P().bars || 1) - 1); }
+function melOff() { return melBar() * STEPS; }
 function setCell(b, v) { b.classList.toggle('on', v); b.setAttribute('aria-pressed', v); }
 var paint = null, skipClick = null;
 window.addEventListener('pointerup', function () { paint = null; setTimeout(function () { skipClick = null; }, 0); });
@@ -269,7 +284,7 @@ function buildRow(grid, label, get, set, audition, cls) {
     });
     b.addEventListener('pointerenter', function () { if (paint !== null) apply(paint); });
     b.addEventListener('click', function () { if (skipClick !== b) apply(!get(i)); });
-    steps.appendChild(b); cells.push(b); cols[i].push(b);
+    steps.appendChild(b); cells.push(b); (grid === $('melGrid') ? melCols : cols)[i].push(b);
   })(i);
   row.appendChild(name); row.appendChild(steps); grid.appendChild(row);
   stepRows.push({ box: steps, els: cells, name: name });
@@ -298,8 +313,8 @@ DRUMS.forEach(function (d) {
 ruler($('melGrid'));
 for (var rr = ROWS - 1; rr >= 0; rr--) (function (r) {
   var row = buildRow($('melGrid'), '',
-    function (i) { return P().notes[state.sel][r][i]; },
-    function (i, v) { P().notes[state.sel][r][i] = v; },
+    function (i) { return P().notes[state.sel][r][melOff() + i]; },
+    function (i, v) { P().notes[state.sel][r][melOff() + i] = v; },
     function () {
       if (state.sel === 'chords') playChord(r, ctx.currentTime, 0.5);
       else playNote(state.sel, degMidi(state.sel, r), ctx.currentTime, 0.3, false);
@@ -307,9 +322,28 @@ for (var rr = ROWS - 1; rr >= 0; rr--) (function (r) {
   row.row.appendChild(el('span', 'spacer'));
   melCells[r] = row.cells; melNames[r] = row.name;
 })(rr);
+// ---------- melody length ----------
+var barChips = [1, 2, 3, 4].map(function (n, i) {
+  var b = el('button', 'chip', 'Bar ' + n); b.type = 'button';
+  b.addEventListener('click', function () { state.melBar = i; render(); save(); });
+  $('melBarPick').appendChild(b); return b;
+});
+function markBars() {
+  var n = P().bars || 1;
+  $('melBars').value = n; $('melBarRow').hidden = n === 1;
+  barChips.forEach(function (b, i) { b.hidden = i >= n; b.classList.toggle('sel', i === melBar()); b.setAttribute('aria-pressed', i === melBar()); });
+}
+$('melBars').addEventListener('change', function () {
+  var p = P(), from = p.bars || 1, to = +this.value;
+  TRACKS.forEach(function (t) { p.notes[t.id].forEach(function (row) {
+    for (var i = from * STEPS; i < MAXBARS * STEPS; i++) row[i] = i < to * STEPS ? row[i % (from * STEPS)] : false; // new bars start as a copy
+  }); });
+  p.bars = to; if ((state.melBar || 0) >= to) state.melBar = 0;
+  render(); save();
+});
 function markTies() {
-  var grid = P().notes[state.sel], chords = state.sel === 'chords';
-  for (var r = 0; r < ROWS; r++) melCells[r].forEach(function (b, i) { b.classList.toggle('tie', chords && i > 0 && grid[r][i] && grid[r][i - 1]); });
+  var grid = P().notes[state.sel], chords = state.sel === 'chords', o = melOff();
+  for (var r = 0; r < ROWS; r++) melCells[r].forEach(function (b, i) { b.classList.toggle('tie', chords && i > 0 && grid[r][o + i] && grid[r][o + i - 1]); });
 }
 
 function applyMeter() {
@@ -697,27 +731,31 @@ function render(light) {
     levelInputs[d.id].value = state.levels[d.id];
     drumRow[d.id].forEach(function (b, i) { setCell(b, P().drums[d.id][i]); });
   });
-  var grid = P().notes[state.sel];
-  for (var r = 0; r < ROWS; r++) melCells[r].forEach(function (b, i) { setCell(b, grid[r][i]); });
+  var grid = P().notes[state.sel], o = melOff();
+  for (var r = 0; r < ROWS; r++) melCells[r].forEach(function (b, i) { setCell(b, grid[r][o + i]); });
+  markBars();
   markTies();
   applyMix();
 }
 
 // ---------- download and share the studio's song ----------
-function studioOrder() { // the whole song once, or the pattern being edited four times
-  return state.mode === 'song' && state.chain.length ? state.chain.slice() : [state.cur, state.cur, state.cur, state.cur];
+function studioOrder() { // [pattern, bar] for every bar: the whole song once, or the pattern being edited for at least four bars
+  var pats = state.mode === 'song' && state.chain.length ? state.chain.slice() : [], out = [];
+  if (!pats.length) for (var k = 0; k < Math.max(1, 4 / (P().bars || 1)); k++) pats.push(state.cur);
+  pats.forEach(function (pi) { for (var b = 0; b < (state.patterns[pi].bars || 1); b++) out.push([pi, b]); });
+  return out;
 }
 function studioDownload() {
   var b = $('stWav'), note = $('stNote');
   b.disabled = true; b.textContent = 'Preparing the file…'; note.textContent = '';
   ensureAudio();
-  var order = studioOrder(), total = order.reduce(function (a, i) { return a + state.patterns[i].steps * stepDurFor(state.patterns[i]); }, 0);
+  var order = studioOrder(), total = order.reduce(function (a, x) { var p = state.patterns[x[0]]; return a + p.steps * stepDurFor(p); }, 0);
   loadSounds().then(function () {
     return renderOffline(total + 2.5, 0.3, function () {
       var t0 = 0.3, had = {};
-      order.forEach(function (pi) {
-        var p = state.patterns[pi], sd = stepDurFor(p);
-        for (var i = 0; i < p.steps; i++) studioStep(p, i, t0 + i * sd + swingAt(p, i), sd, had, {});
+      order.forEach(function (x) {
+        var p = state.patterns[x[0]], sd = stepDurFor(p);
+        for (var i = 0; i < p.steps; i++) studioStep(p, i, t0 + i * sd + swingAt(p, i), sd, had, {}, x[1]);
         t0 += p.steps * sd;
       });
     });
@@ -736,8 +774,8 @@ function packStudio() {
     lv: DRUMS.map(function (d) { return state.levels[d.id]; }),
     tr: ST_TRACKS.map(function (id) { var t = state.tracks[id]; return [t.sound, t.level, t.mute ? 1 : 0, t.octave].concat(ST_KEYS.map(function (k) { return t[k] == null ? -1 : t[k]; })); }),
     p: state.patterns.map(function (p) {
-      return { s: p.steps, bt: p.beat || '', d: DRUMS.map(function (d) { return bitsHex(p.drums[d.id], STEPS); }),
-        n: ST_TRACKS.map(function (id) { return p.notes[id].map(function (row) { return bitsHex(row, STEPS); }); }) };
+      return { s: p.steps, br: p.bars || 1, bt: p.beat || '', d: DRUMS.map(function (d) { return bitsHex(p.drums[d.id], STEPS); }),
+        n: ST_TRACKS.map(function (id) { return p.notes[id].map(function (row) { return bitsHex(row, STEPS * (p.bars || 1)); }); }) };
     }) });
 }
 function unpackStudio(json) { // checks everything, since a link can contain anything
@@ -753,9 +791,9 @@ function unpackStudio(json) { // checks everything, since a link can contain any
     r.tracks[id] = t;
   });
   r.patterns = o.p.map(function (q) {
-    var p = blankPattern(); p.steps = q.s === 12 ? 12 : 16; p.beat = BEATS[q.bt] ? q.bt : '';
+    var p = blankPattern(); p.steps = q.s === 12 ? 12 : 16; p.bars = [1, 2, 4].indexOf(q.br) >= 0 ? q.br : 1; p.beat = BEATS[q.bt] ? q.bt : '';
     DRUMS.forEach(function (d, j) { p.drums[d.id] = hexBits(String((q.d || [])[j] || '').replace(/[^0-9a-f]/gi, ''), STEPS); });
-    ST_TRACKS.forEach(function (id, j) { for (var row = 0; row < ROWS; row++) p.notes[id][row] = hexBits(String(((q.n || [])[j] || [])[row] || '').replace(/[^0-9a-f]/gi, ''), STEPS); });
+    ST_TRACKS.forEach(function (id, j) { for (var row = 0; row < ROWS; row++) p.notes[id][row] = hexBits(String(((q.n || [])[j] || [])[row] || '').replace(/[^0-9a-f]/gi, ''), STEPS * p.bars).concat(new Array(STEPS * (MAXBARS - p.bars)).fill(false)); });
     return p;
   });
   return r;

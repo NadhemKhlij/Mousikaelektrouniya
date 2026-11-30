@@ -49,8 +49,10 @@ Once the recordings are in hand, they get trimmed, levelled and packed into the 
 - [x] Installable on phones, opening full-screen like an app, and usable offline.
 - [x] README: screenshots and a "Play it now" link at the top.
 - [x] Download and share for the studio's song too.
-- [ ] A short GIF of the app being played, for the README.
-- [ ] Studio: melody loops longer than one bar.
+- [x] A short GIF of the app being played, for the README.
+- [x] Studio: melody loops longer than one bar (1, 2 or 4 bars).
+- [x] Compose: echo, reverb and tone on every track.
+- [ ] A tuner and metronome page, for recording real instruments.
 - [x] Compose: record live playing straight into a clip, with a click track.
 - [x] Compose: undo and redo.
 - [x] Drum machine page for electronic music: analog-style drums, acid bass line, effects, and Techno / House / Acid house styles.

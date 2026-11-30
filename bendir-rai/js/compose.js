@@ -111,17 +111,40 @@ function compTS(tr) { // sound settings for a melodic composer track
   c.octave = tr.octave; c.level = tr.vol; c.mute = false;
   return c;
 }
+// Every track: volume -> tone filter -> its bus, with echo and reverb sends taken after the filter.
+function trFx(tr) { // a track's effects, with the defaults songs had before effects existed
+  return { echo: tr.echo != null ? tr.echo : tr.kind === 'mel' && SOUNDS[tr.inst] ? SOUNDS[tr.inst].delay : 0, verb: tr.verb || 0, tone: tr.tone != null ? tr.tone : 100 };
+}
+function toneHz(v) { return 250 * Math.pow(80, v / 100); } // 250 Hz (dark) to 20 kHz (open)
 function ensureOut(id) {
   if (!ctx) return null;
   if (trackOut[id]) return trackOut[id];
-  var tr = C && cTrack(id), o = ctx.createGain();
-  if (tr && tr.kind === 'perc') o.connect(drumBus);
-  else { o.connect(synthBus); var snd = ctx.createGain(); o.connect(snd); snd.connect(delayNode); trackSend[id] = snd; snd.gain.value = (tr && tr.kind === 'voice' ? tr.echo || 0 : compCache[id] ? compCache[id].delay : 10) / 100 * 0.7; }
-  if (tr && tr.kind === 'voice') { var vs = ctx.createGain(); vs.gain.value = (tr.verb || 0) / 100 * 0.9; o.connect(vs); vs.connect(verbIn); o._verb = vs; }
-  trackOut[id] = o; cMix(); return o;
+  var tr = C && cTrack(id), o = ctx.createGain(), f = ctx.createBiquadFilter(), es = ctx.createGain(), vs = ctx.createGain();
+  f.type = 'lowpass'; f.Q.value = 0.5; o.connect(f);
+  f.connect(tr && tr.kind === 'perc' ? drumBus : synthBus);
+  f.connect(es); es.connect(delayNode); f.connect(vs); vs.connect(verbIn);
+  o._f = f; o._echo = es; o._verb = vs; trackSend[id] = es;
+  trackOut[id] = o; if (tr) cFx(tr, true); cMix(); return o;
+}
+function cFx(tr, now) { // apply a track's effect settings to its sound
+  var o = trackOut[tr.id]; if (!o || !o._f) return;
+  var x = trFx(tr), t = ctx.currentTime, set = function (p, v) { if (now) p.value = v; else p.setTargetAtTime(v, t, 0.03); };
+  set(o._echo.gain, x.echo / 100 * 0.7); set(o._verb.gain, x.verb / 100 * 0.9); set(o._f.frequency, Math.min(ctx.sampleRate / 2 - 100, toneHz(x.tone)));
+}
+function fxRow(tr) { // Echo, Reverb and Tone sliders for the track of the open clip
+  var row = el('div', 'knobs fx-row'), x = trFx(tr);
+  row.appendChild(el('span', 'lbl fx-lbl', 'Effects on the whole ' + trackName(tr) + ' track'));
+  [['echo', 'Echo', 'cEcho'], ['verb', 'Reverb', 'cVerb'], ['tone', 'Tone', 'cTone']].forEach(function (a) {
+    var c = el('div', 'ctl'), l = el('label', '', a[1]), i = el('input'); l.setAttribute('for', a[2]); i.id = a[2]; i.type = 'range'; i.min = 0; i.max = 100; i.value = x[a[0]];
+    if (a[0] === 'tone') { l.textContent = 'Tone (darker ← → open)'; }
+    i.addEventListener('input', function () { tr[a[0]] = +i.value; cFx(tr); save(); });
+    c.appendChild(l); c.appendChild(i); row.appendChild(c);
+  });
+  return row;
 }
 function cMix() {
   if (!ctx || !C) return;
+  if (state.page === 'compose') delayNode.delayTime.setTargetAtTime(Math.min(1.9, stepSec() * 3), ctx.currentTime, 0.05); // the echo follows the song's tempo
   var anySolo = C.tracks.some(function (t) { return t.solo; });
   C.tracks.forEach(function (t) {
     if (!trackOut[t.id]) return;
@@ -204,7 +227,7 @@ function bitsHex(a, n) { var h = ''; for (var i = 0; i < n; i += 4) h += ((a[i] 
 function hexBits(h, n) { var a = new Array(n).fill(false); for (var i = 0; i < h.length && i * 4 < n; i++) { var d = parseInt(h[i], 16) || 0; for (var j = 0; j < 4; j++) if (i * 4 + j < n) a[i * 4 + j] = !!(d & (8 >> j)); } return a; }
 function packSong() {
   return JSON.stringify({ v: 1, mt: SPB(), tt: C.title || '', b: C.bpm, n: C.bars, l: C.loop ? 1 : 0, k: state.root, m: state.scale, t: C.tracks.filter(function (tr) { return tr.kind !== 'voice'; }).map(function (tr) {
-    var o = { k: tr.kind === 'perc' ? 0 : 1, i: tr.inst, v: tr.vol, o: tr.octave || 0, c: tr.clips.map(function (c) {
+    var fx = trFx(tr), o = { k: tr.kind === 'perc' ? 0 : 1, i: tr.inst, v: tr.vol, o: tr.octave || 0, e: fx.echo, r: fx.verb, f: fx.tone, c: tr.clips.map(function (c) {
       return [c.start, c.len, tr.kind === 'perc' ? KITS[tr.inst].strokes.map(function (id) { return bitsHex(c.steps[id] || [], c.len * SPB()); })
         : [].concat.apply([], c.notes.map(function (n) { return [n.s, n.r, n.l]; }))];
     }) };
@@ -223,6 +246,7 @@ function unpackSong(json) { // checks everything, since a link can contain anyth
       var perc = t.k === 0;
       if (perc ? !KITS[t.i] : !SOUNDS[t.i]) throw new Error('unknown instrument');
       var tr = { id: cNew('t'), kind: perc ? 'perc' : 'mel', inst: t.i, vol: int(t.v, 0, 100), mute: !!t.x, solo: !!t.y, octave: perc ? 0 : int(t.o, 1, 6), clips: [] };
+      if (t.e != null) tr.echo = int(t.e, 0, 100); if (t.r != null) tr.verb = int(t.r, 0, 100); if (t.f != null) tr.tone = int(t.f, 0, 100);
       (t.c || []).forEach(function (a) {
         var start = int(a[0], 0, c.bars - 1), len = int(a[1], 1, c.bars - start), cols = len * SPB(), k = { id: cNew('c'), start: start, len: len };
         if (!fits(tr, null, start, len)) return;
@@ -498,6 +522,7 @@ function cEditor() {
   box.appendChild(head);
   box.style.setProperty('--accent', tr.kind === 'perc' ? 'var(--drum)' : 'var(--synth)');
   if (tr.kind === 'perc') percEditor(box, tr, clip); else if (tr.kind === 'voice') voiceEditor(box, tr, clip); else rollEditor(box, tr, clip);
+  box.appendChild(fxRow(tr));
 }
 function percEditor(box, tr, clip) {
   var kit = KITS[tr.inst], cols = clip.len * SPB();
@@ -777,17 +802,9 @@ function voiceEditor(box, tr, clip) {
   TUNES.forEach(function (a) { var x = el('button', 'chip', a[0]); x.type = 'button'; x.addEventListener('click', function () { applyTune(a[1]); }); fc.appendChild(x); });
   markTune(); fx.appendChild(fl); fx.appendChild(fc); box.appendChild(fx);
   var row = el('div', 'knobs');
-  var ec = el('div', 'ctl'), el1 = el('label', '', 'Echo'), ei = el('input'); el1.setAttribute('for', 'cVoiceEcho'); ei.id = 'cVoiceEcho'; ei.type = 'range'; ei.min = 0; ei.max = 100; ei.value = tr.echo || 0;
-  ei.addEventListener('input', function () { tr.echo = +ei.value; if (trackSend[tr.id]) trackSend[tr.id].gain.setTargetAtTime(tr.echo / 100 * 0.7, ctx.currentTime, 0.02); save(); });
-  ec.appendChild(el1); ec.appendChild(ei); row.appendChild(ec);
-  var rc = el('div', 'ctl'), rl = el('label', '', 'Reverb'), ri = el('input'); rl.setAttribute('for', 'cVoiceVerb'); ri.id = 'cVoiceVerb'; ri.type = 'range'; ri.min = 0; ri.max = 100; ri.value = tr.verb || 0;
-  ri.addEventListener('input', function () { tr.verb = +ri.value; var o = trackOut[tr.id]; if (o && o._verb) o._verb.gain.setTargetAtTime(tr.verb / 100 * 0.9, ctx.currentTime, 0.02); save(); });
-  rc.appendChild(rl); rc.appendChild(ri); row.appendChild(rc);
-  var pc = el('div', 'ctl'), pb = el('button', 'chip', 'Raï voice'); pb.type = 'button'; pb.title = 'Hard pitch correction, echo and reverb';
+  var pc = el('div', 'ctl'), pb = el('button', 'chip', 'Raï voice'); pb.type = 'button'; pb.title = 'Hard pitch correction, with the echo and reverb below';
   pb.addEventListener('click', function () {
-    tr.echo = 30; tr.verb = 35; ei.value = 30; ri.value = 35;
-    if (trackSend[tr.id]) trackSend[tr.id].gain.setTargetAtTime(0.21, ctx.currentTime, 0.02);
-    var o = trackOut[tr.id]; if (o && o._verb) o._verb.gain.setTargetAtTime(0.315, ctx.currentTime, 0.02);
+    tr.echo = 30; tr.verb = 35; $('cEcho').value = 30; $('cVerb').value = 35; cFx(tr);
     applyTune(100);
   });
   pc.appendChild(el('span', 'lbl', 'One click')); pc.appendChild(pb); row.appendChild(pc);
@@ -835,7 +852,7 @@ NOTE_NAMES.forEach(function (n, i) { var o = el('option', '', n); o.value = i; $
 Array.prototype.forEach.call($('scale').options, function (o) { $('cScale').appendChild(o.cloneNode(true)); });
 $('cRoot').addEventListener('change', function () { state.root = +this.value; autoQt(); cRender(); render(true); save(); });
 $('cScale').addEventListener('change', function () { state.scale = this.value; autoQt(); cRender(); render(true); save(); });
-$('cBpm').addEventListener('input', function () { C.bpm = +this.value; $('cBpmOut').textContent = C.bpm; save(); });
+$('cBpm').addEventListener('input', function () { C.bpm = +this.value; $('cBpmOut').textContent = C.bpm; cMix(); save(); });
 $('cMeter').addEventListener('change', function () { // notes and hits keep their place in the bar
   if (cPlaying) cStop(); convertMeter(+this.value); cRender(); save();
 });

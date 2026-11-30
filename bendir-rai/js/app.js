@@ -73,10 +73,10 @@ function frame() {
       if (state.guide) { var qp = patAt(q.pat), nx = (q.step + 1) % qp.steps; setCues(DRUMS.filter(function (d) { return qp.drums[d.id][nx]; }).map(function (d) { return d.id; })); }
       if (state.mode === 'song' && !state.page) {
         markChain(q.pos);
-        if (q.pat !== state.cur) { state.cur = q.pat; render(); } // follow the song
+        if (q.pat !== state.cur || (q.bar || 0) !== melBar()) { state.cur = q.pat; state.melBar = q.bar || 0; render(); } // follow the song
       }
     }
-    if (cur) showStep(cur.pat === (state.page ? -1 : state.cur) ? cur.step : -1);
+    if (cur) showStep(cur.pat === (state.page ? -1 : state.cur) ? cur.step : -1, cur.bar);
   }
   if (cPlaying) cFrame();
   if (gbPlaying) gbFrame();

@@ -100,7 +100,7 @@ function applyMix() {
     trackOut[tr.id].gain.setTargetAtTime(s.mute ? 0 : Math.pow(s.level / 100, 2), t, 0.02);
     trackSend[tr.id].gain.setTargetAtTime(s.delay / 100 * 0.7, t, 0.02);
   });
-  delayNode.delayTime.setTargetAtTime(Math.min(1.9, stepDurFor(P()) * 3), t, 0.05);
+  delayNode.delayTime.setTargetAtTime(Math.min(1.9, (state.page === 'compose' && C ? stepSec() : stepDurFor(P())) * 3), t, 0.05);
 }
 function setBend(cents) { if (bendSrc) bendSrc.offset.setTargetAtTime(cents, ctx.currentTime, 0.025); }
 

@@ -4,6 +4,8 @@ Browser instruments for Tunisian percussion and raï music, built with the Web A
 
 ### ▶ [Play it now](https://nadhemkhlij.github.io/Mousikaelektrouniya/)
 
+![Playing the darbuka, writing oud notes in Compose while the song plays, then starting an Acid house beat on the drum machine](docs/screenshots/demo.gif)
+
 ![The Compose page: instruments on a timeline, with the oud's notes open in the editor](docs/screenshots/compose.png)
 
 <table>
@@ -16,8 +18,8 @@ Browser instruments for Tunisian percussion and raï music, built with the Web A
 ## What's inside
 
 - **Bendir & Raï** (`bendir-rai/`), the main app. It has three parts, each with its own address:
-  - **Studio** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/)): every instrument together, with four patterns you chain into a song and three melodic parts (lead, chords, bass).
-  - **Compose** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#compose)): instruments on a timeline. Each row has mute, solo and volume, and clips can be moved and stretched. Drum clips open a step grid and melody clips a note editor that follows the key and maqam. Pick a track to play its instrument, and turn on **● Record** to write what you play into the song, with an optional click track. Add a **Voice** track to record yourself singing with a microphone, in time with the song, then give it **pitch correction** that pulls every note to the maqam (from natural to the hard raï autotune sound), echo and reverb, or press **Raï voice** for all three at once. Switch **Time** between 4/4 and 6/8 to use the 12-step rhythms such as Fazzani and Khatm. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change.
+  - **Studio** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/)): every instrument together, with four patterns you chain into a song and three melodic parts (lead, chords, bass) whose melodies can run 1, 2 or 4 bars. Download the song as audio or share it as a link.
+  - **Compose** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#compose)): instruments on a timeline. Each row has mute, solo and volume, and its own echo, reverb and tone, and clips can be moved and stretched. Drum clips open a step grid and melody clips a note editor that follows the key and maqam. Pick a track to play its instrument, and turn on **● Record** to write what you play into the song, with an optional click track. Add a **Voice** track to record yourself singing with a microphone, in time with the song, then give it **pitch correction** that pulls every note to the maqam (from natural to the hard raï autotune sound), echo and reverb, or press **Raï voice** for all three at once. Switch **Time** between 4/4 and 6/8 to use the 12-step rhythms such as Fazzani and Khatm. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change.
   - **One page per instrument**, played on a screen shaped like the real thing, with a rhythm to play along with:
     [darbuka](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#darbuka),
     [bendir](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#bendir),
@@ -68,7 +70,7 @@ bendir-rai/js/*.js      its code, in seven files (see CONTRIBUTING.md)
 bendir-rai/s/*.json     sound packs (recordings, base64-encoded)
 bendir-rai/manifest.webmanifest, sw.js, icons/   what makes the app installable and usable offline
 og.png                  the picture shown when a link to the site is shared
-docs/screenshots/       the pictures in this README
+docs/screenshots/       the pictures and the GIF in this README
 sixteen-steps/          the first prototype
 tools/build_packs.py    builds the sound packs
 tools/packs.json        where every sound in the packs comes from
