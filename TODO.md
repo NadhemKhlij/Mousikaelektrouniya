@@ -41,6 +41,24 @@ Nadhem will bring real instruments to record. Their recordings will replace the 
 
 Once the recordings are in hand, they get trimmed, levelled and packed into the sound packs in `bendir-rai/s/`.
 
+### Free recordings found online (checked November 2026)
+
+Until our own recordings exist, these could replace some stand-ins. Each licence was read on the sound's own Freesound page; all are **CC0** (public domain), so they can ship inside the app.
+
+| Sound | What it is | Would replace |
+|---|---|---|
+| [bendir_basicStrokes.wav](https://freesound.org/people/barisbozkurt/sounds/140291/) by barisbozkurt | A real bendir, Düm and Tek strokes, 3 s, recorded for the CompMusic research project | The bendir edge (now a muted small frame drum) |
+| [Krakebs127bpm.wav](https://freesound.org/people/jonopodmore/sounds/553750/) by jonopodmore | Krakebs (qraqeb), 6 takes in stereo, 1 min 50 s: hits must be cut out | The shqashiq (now finger cymbals) |
+| [Qraqeb.aif](https://freesound.org/people/ikbenraar/sounds/700668/) by ikbenraar | Moroccan men chanting with qraqeb, 3 min: voices make clean hits hard to cut | Reference only |
+| [a2.wav](https://freesound.org/people/hammondman/sounds/172683/), [c3.wav](https://freesound.org/people/hammondman/sounds/172684/) and g2.wav by hammondman | Three single oud notes | Too few to play the oud from; useful to check the oud model against |
+| [Oud.wav](https://freesound.org/people/--DeletedUser--/sounds/160461/) | Twenty oud notes, D1 to F3, but looped with a synthetic decay | Not natural enough |
+| [Ankara Ney](https://freesound.org/s/580759/) by aliaref, [Ney Melody_09](https://freesound.org/s/440817/) and [ney-01](https://freesound.org/people/avnonsen/sounds/440816/) by avnonsen | Ney (reed flute) phrases | Notes would have to be cut out: a closer match to the gasba than the pan flute |
+| [BASS BENDIR](https://freesound.org/people/hadescolossus/sounds/696751/) by hadescolossus | 1 min 26 s of bendir playing | Hits could be cut out |
+
+Not usable inside the app: the [_bliind ney pack](https://freesound.org/people/_bliind/packs/27726/) (non-commercial licence), the [Coyotus darbuka kit](https://coyotus.net/free-darbuka-samples-kit.html) (only "royalty free in your original music works", no permission to redistribute the samples), and the "Arabic Oud" pack by tarane468 (taken from a commercial keyboard).
+
+To check next: FreePats' [World and Rare Percussion](https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html) bank (CC0, with a darbuka).
+
 ## Later
 
 - [x] Download a song as an audio file (WAV).
@@ -62,4 +80,6 @@ Once the recordings are in hand, they get trimmed, levelled and packed into the 
 - [x] Record your voice: Voice tracks in Compose.
 - [x] Load your own sounds onto the drum-machine pads.
 - [x] Voice: effects made for singing (autotune-style pitch correction, a vocal reverb).
+- [x] Maghreb rhythms from published teaching patterns: Raï Wahrani, Allaoui, Berouali, Chaâbi 6/8, Filalia, Gnawa.
+- [ ] Tunisian rhythms with no open transcription found yet: Saadaoui, Bounawara, Mrabba. Nadhem to dictate them.
 - [ ] More rhythms: add the ones Nadhem knows as presets.

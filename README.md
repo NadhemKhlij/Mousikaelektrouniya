@@ -93,7 +93,7 @@ Every push to `main` updates the live site through GitHub Pages within a minute 
 
 ## Rhythms
 
-Fazzani, Douik, Barwal, Btayhi and Khatm follow published dum/tak transcriptions. Stambeli and the raï grooves are sketches. Correct them by ear, or record your own with **Record my taps** in the studio.
+Fazzani, Douik, Barwal, Btayhi and Khatm follow published dum/tak transcriptions. Raï Wahrani (Oran), Allaoui, Berouali, Chaâbi 6/8, Filalia and Gnawa follow the teaching patterns on [Play Darbuka](https://playdarbuka.com/), with chaâbi and filalia checked against [Dubsahara](https://dubsahara.wordpress.com/rhythms/6-8/moroccan/). Stambeli and the other raï grooves are sketches. Correct them by ear, or record your own with **Record my taps** in the studio.
 
 ## Credits
 

@@ -55,6 +55,13 @@ var BEATS = {
   Btayhi:   { steps: 16, bpm: 76,  d: { dum: 'x...............', tak: '..x...x.x...x...' } },
   Khatm:    { steps: 12, bpm: 120, d: { dum: 'x...x.x.....', tak: '..........x.' } },
   Stambeli: { steps: 12, bpm: 110, d: { shq: 'x.xx.xx.xx.x', tbal: 'x.....x..x..' } },
+  // Maghreb rhythms from playdarbuka.com's teaching patterns (bar 1 of each), checked against dubsahara for chaâbi and filalia.
+  'Raï Wahrani':  { steps: 16, bpm: 90,  d: { tak: 'x...x...x...x...', dum: '.x....x..x....x.' } }, // Oran raï: T D - - T - D -, twice
+  Allaoui:        { steps: 16, bpm: 90,  d: { dum: 'x.x..x..x.x..x..', tak: '...x..x....x..x.' } }, // Algeria, 2/4: D - D T - D T -, twice
+  Berouali:       { steps: 12, bpm: 110, d: { tak: 'x.x...x.x...', ka: '.x.x...x.x..', dum: '....x.....x.' } }, // Algeria and Morocco, 6/8: T K T K D -
+  'Chaâbi 6/8':   { steps: 12, bpm: 100, d: { tak: 'x..x..x..x..', dum: '....x.....x.' } }, // Moroccan chaâbi: T - - T D -
+  Filalia:        { steps: 12, bpm: 100, d: { bendirt: 'x.x....x.x..', bendir: '....x.....x.' } }, // Morocco, 12/8 on bendir: T - T - D - - T - T D -
+  Gnawa:          { steps: 12, bpm: 120, d: { tbalt: 'x..x..x..x..', tbal: '..x.x...x.x.' } }, // Morocco, 6/8 tbel part: T - D T D -
   'Raï':    { steps: 16, bpm: 100, d: { dum: 'x..x....x.x.....', tak: '....x.......x...', ka: '......x.......x.', tar: '..x...x...x...x.' } },
   'Raï 80s machine': { steps: 16, bpm: 100, d: { kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.xxx.xxx.xxx.xx', ohat: '..............x.', dum: 'x..x....x.x.....', tak: '....x.......x..x' } }
 };
