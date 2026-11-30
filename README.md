@@ -17,7 +17,7 @@ Browser instruments for Tunisian percussion and raï music, built with the Web A
 
 - **Bendir & Raï** (`bendir-rai/`), the main app. It has three parts, each with its own address:
   - **Studio** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/)): every instrument together, with four patterns you chain into a song and three melodic parts (lead, chords, bass).
-  - **Compose** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#compose)): instruments on a timeline. Each row has mute, solo and volume, and clips can be moved and stretched. Drum clips open a step grid and melody clips a note editor that follows the key and maqam. Pick a track to play its instrument, and turn on **● Record** to write what you play into the song, with an optional click track. Add a **Voice** track to record yourself singing with a microphone, in time with the song. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change.
+  - **Compose** ([open](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#compose)): instruments on a timeline. Each row has mute, solo and volume, and clips can be moved and stretched. Drum clips open a step grid and melody clips a note editor that follows the key and maqam. Pick a track to play its instrument, and turn on **● Record** to write what you play into the song, with an optional click track. Add a **Voice** track to record yourself singing with a microphone, in time with the song, then give it **pitch correction** that pulls every note to the maqam (from natural to the hard raï autotune sound), echo and reverb, or press **Raï voice** for all three at once. Switch **Time** between 4/4 and 6/8 to use the 12-step rhythms such as Fazzani and Khatm. **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) cover every change.
   - **One page per instrument**, played on a screen shaped like the real thing, with a rhythm to play along with:
     [darbuka](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#darbuka),
     [bendir](https://nadhemkhlij.github.io/Mousikaelektrouniya/bendir-rai/#bendir),
@@ -35,7 +35,7 @@ Melodies follow Arabic maqamat (Hijaz, Kurd, Nahawand, Bayati, Rast, Ajam), incl
 
 ## Save and share your songs
 
-On the Compose page:
+On the Compose page, and in the studio's Song panel:
 
 - **⤓ Download audio** saves your song as a WAV file, ready to send or to open in other music software.
 - **Share a link** makes a link that holds the whole song. Anyone who opens it hears exactly what you made, with no account needed. On a phone it opens the share menu (WhatsApp, Messages and so on). Opening someone's song never deletes your own: you can keep theirs or go back to yours.
@@ -64,7 +64,7 @@ Then open <http://localhost:8000/>. Edit a file, save it and reload the page; th
 index.html              home page that links to everything
 bendir-rai/index.html   the main app's page
 bendir-rai/css/app.css  its styles
-bendir-rai/js/*.js      its code, in six files (see CONTRIBUTING.md)
+bendir-rai/js/*.js      its code, in seven files (see CONTRIBUTING.md)
 bendir-rai/s/*.json     sound packs (recordings, base64-encoded)
 bendir-rai/manifest.webmanifest, sw.js, icons/   what makes the app installable and usable offline
 og.png                  the picture shown when a link to the site is shared

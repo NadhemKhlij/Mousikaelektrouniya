@@ -9,24 +9,7 @@ function schedule() {
   while (baseTime < ctx.currentTime + 0.12) {
     var p = patAt(playPat), n = p.steps;
     if (stepIdx >= n) stepIdx = 0;
-    var sd = stepDurFor(p), g = n === 12 ? 3 : 4;
-    var t = baseTime + (stepIdx % 2 && n === 16 ? state.swing / 100 * sd * 0.66 : 0);
-    var vel = stepIdx % g === 0 ? 1 : 0.8, ids = [];
-    rollLen = sd;
-    DRUMS.forEach(function (d) { if (p.drums[d.id][stepIdx] && !(skip[d.id] > t)) { hit(d.id, t, vel); ids.push(d.id); } });
-    TRACKS.forEach(function (tr) {
-      var grid = p.notes[tr.id], had = false;
-      for (var r = 0; r < ROWS; r++) {
-        if (!grid[r][stepIdx]) continue;
-        had = true;
-        if (tr.id === 'chords') {
-          if (stepIdx > 0 && grid[r][stepIdx - 1]) continue; // already sounding: this step holds it
-          var len = 1; while (stepIdx + len < n && grid[r][stepIdx + len]) len++;
-          playChord(r, t, len * sd * 0.96);
-        } else playNote(tr.id, degMidi(tr.id, r), t, sd * 0.92, prevHad[tr.id]);
-      }
-      prevHad[tr.id] = had;
-    });
+    var sd = stepDurFor(p), t = baseTime + swingAt(p, stepIdx), ids = studioStep(p, stepIdx, t, sd, prevHad, skip);
     queue.push({ step: stepIdx, time: t, ids: ids, pat: playPat, pos: chainPos });
     stepIdx++; baseTime += sd;
     if (stepIdx >= n) { // end of the bar: decide what plays next
@@ -36,6 +19,26 @@ function schedule() {
       else playPat = state.cur;
     }
   }
+}
+function swingAt(p, i) { return i % 2 && p.steps === 16 ? state.swing / 100 * stepDurFor(p) * 0.66 : 0; }
+function studioStep(p, i, t, sd, had, skipUntil) { // plays one step of a pattern; returns the drums it hit
+  var n = p.steps, vel = i % (n === 12 ? 3 : 4) === 0 ? 1 : 0.8, ids = [];
+  rollLen = sd;
+  DRUMS.forEach(function (d) { if (p.drums[d.id][i] && !(skipUntil[d.id] > t)) { hit(d.id, t, vel); ids.push(d.id); } });
+  TRACKS.forEach(function (tr) {
+    var grid = p.notes[tr.id], any = false;
+    for (var r = 0; r < ROWS; r++) {
+      if (!grid[r][i]) continue;
+      any = true;
+      if (tr.id === 'chords') {
+        if (i > 0 && grid[r][i - 1]) continue; // already sounding: this step holds it
+        var len = 1; while (i + len < n && grid[r][i + len]) len++;
+        playChord(r, t, len * sd * 0.96);
+      } else playNote(tr.id, degMidi(tr.id, r), t, sd * 0.92, had[tr.id]);
+    }
+    had[tr.id] = any;
+  });
+  return ids;
 }
 var warm = false;
 function start() {
@@ -699,3 +702,103 @@ function render(light) {
   markTies();
   applyMix();
 }
+
+// ---------- download and share the studio's song ----------
+function studioOrder() { // the whole song once, or the pattern being edited four times
+  return state.mode === 'song' && state.chain.length ? state.chain.slice() : [state.cur, state.cur, state.cur, state.cur];
+}
+function studioDownload() {
+  var b = $('stWav'), note = $('stNote');
+  b.disabled = true; b.textContent = 'Preparing the file…'; note.textContent = '';
+  ensureAudio();
+  var order = studioOrder(), total = order.reduce(function (a, i) { return a + state.patterns[i].steps * stepDurFor(state.patterns[i]); }, 0);
+  loadSounds().then(function () {
+    return renderOffline(total + 2.5, 0.3, function () {
+      var t0 = 0.3, had = {};
+      order.forEach(function (pi) {
+        var p = state.patterns[pi], sd = stepDurFor(p);
+        for (var i = 0; i < p.steps; i++) studioStep(p, i, t0 + i * sd + swingAt(p, i), sd, had, {});
+        t0 += p.steps * sd;
+      });
+    });
+  }).then(function (r) {
+    var blob = wavBlob(r.buf, r.skip), url = URL.createObjectURL(blob), a = el('a');
+    a.href = url; a.download = 'bendir-rai-' + (state.mode === 'song' && state.chain.length ? 'song' : 'pattern-' + LETTERS[state.cur].toLowerCase()) + '-' + state.bpm + 'bpm.wav';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    note.textContent = 'Saved ' + a.download + '. If nothing downloaded, your browser may have blocked it: try the live site.';
+  }).catch(function () { note.textContent = 'The file could not be made in this browser. Try the latest Chrome, Firefox or Safari.'; })
+    .then(function () { b.disabled = false; b.textContent = '⤓ Download audio'; });
+}
+var ST_TRACKS = ['lead', 'chords', 'bass'], ST_KEYS = ['cutoff', 'attack', 'release', 'delay', 'glide', 'vibrato', 'breath'];
+function packStudio() {
+  return JSON.stringify({ v: 1, b: state.bpm, w: state.swing, k: state.root, m: state.scale, q: state.qt.map(function (x) { return x ? 1 : 0; }),
+    md: state.mode === 'song' ? 1 : 0, ch: state.chain, cu: state.cur,
+    lv: DRUMS.map(function (d) { return state.levels[d.id]; }),
+    tr: ST_TRACKS.map(function (id) { var t = state.tracks[id]; return [t.sound, t.level, t.mute ? 1 : 0, t.octave].concat(ST_KEYS.map(function (k) { return t[k] == null ? -1 : t[k]; })); }),
+    p: state.patterns.map(function (p) {
+      return { s: p.steps, bt: p.beat || '', d: DRUMS.map(function (d) { return bitsHex(p.drums[d.id], STEPS); }),
+        n: ST_TRACKS.map(function (id) { return p.notes[id].map(function (row) { return bitsHex(row, STEPS); }); }) };
+    }) });
+}
+function unpackStudio(json) { // checks everything, since a link can contain anything
+  var o = JSON.parse(json);
+  if (o.v !== 1 || !SCALES[o.m] || !Array.isArray(o.p) || o.p.length !== NPAT || !Array.isArray(o.tr) || o.tr.length !== ST_TRACKS.length || !Array.isArray(o.lv) || !Array.isArray(o.q) || o.q.length !== 12) throw new Error('not a studio song');
+  var r = { bpm: int(o.b, 50, 180), swing: int(o.w, 0, 60), root: int(o.k, 0, 11), scale: o.m, qt: o.q.map(Boolean), mode: o.md ? 'song' : 'loop',
+    chain: (Array.isArray(o.ch) ? o.ch : []).slice(0, 64).map(function (i) { return int(i, 0, NPAT - 1); }), cur: int(o.cu, 0, NPAT - 1), levels: {}, tracks: {} };
+  DRUMS.forEach(function (d, j) { r.levels[d.id] = o.lv[j] == null ? state.levels[d.id] : int(o.lv[j], 0, 100); });
+  ST_TRACKS.forEach(function (id, j) {
+    var a = o.tr[j]; if (!Array.isArray(a) || !SOUNDS[a[0]]) throw new Error('unknown sound');
+    var t = trackFromSound(a[0], int(a[1], 0, 100)); t.mute = !!a[2]; t.octave = int(a[3], 1, 6);
+    ST_KEYS.forEach(function (k, n) { var v = a[4 + n]; if (v != null && v >= 0) t[k] = int(v, 0, 100); });
+    r.tracks[id] = t;
+  });
+  r.patterns = o.p.map(function (q) {
+    var p = blankPattern(); p.steps = q.s === 12 ? 12 : 16; p.beat = BEATS[q.bt] ? q.bt : '';
+    DRUMS.forEach(function (d, j) { p.drums[d.id] = hexBits(String((q.d || [])[j] || '').replace(/[^0-9a-f]/gi, ''), STEPS); });
+    ST_TRACKS.forEach(function (id, j) { for (var row = 0; row < ROWS; row++) p.notes[id][row] = hexBits(String(((q.n || [])[j] || [])[row] || '').replace(/[^0-9a-f]/gi, ''), STEPS); });
+    return p;
+  });
+  return r;
+}
+var ST_FIELDS = ['bpm', 'swing', 'root', 'scale', 'qt', 'mode', 'chain', 'cur', 'patterns'];
+function studioSnapshot() {
+  var s = {}; ST_FIELDS.forEach(function (f) { s[f] = state[f]; });
+  s.levels = Object.assign({}, state.levels); s.tracks = {}; ST_TRACKS.forEach(function (id) { s.tracks[id] = state.tracks[id]; });
+  return JSON.parse(JSON.stringify(s));
+}
+function studioApply(s) {
+  ST_FIELDS.forEach(function (f) { state[f] = s[f]; });
+  Object.assign(state.levels, s.levels); ST_TRACKS.forEach(function (id) { state.tracks[id] = s.tracks[id]; });
+  if (playing) stopStudio();
+  renderChain(); render(); save();
+}
+function studioShare() {
+  var note = $('stNote'); note.textContent = '';
+  var json = packStudio(), base = location.href.split('#')[0];
+  var made = window.CompressionStream ? streamBytes(new TextEncoder().encode(json), new CompressionStream('deflate-raw')).then(function (z) { return base + '#studio=z' + b64url(z); })
+    : Promise.resolve(base + '#studio=j' + b64url(new TextEncoder().encode(json)));
+  made.then(function (url) {
+    $('stShareBox').hidden = false; $('stShareUrl').value = url;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) { navigator.share({ title: 'My song', text: 'Listen to my song, made with Bendir & Raï', url: url }).catch(function () {}); return; }
+    copyText('stShareUrl', 'stCopyNote');
+  }).catch(function () { note.textContent = 'The link could not be made in this browser.'; });
+}
+function openStudio(code) {
+  readLink(code).then(unpackStudio).then(function (r) {
+    if (!state.studioBackup) state.studioBackup = studioSnapshot();
+    studioApply(r);
+    $('stShared').hidden = false; $('stKeep').hidden = false; $('stBack').hidden = false;
+    $('stSharedNote').textContent = 'This is a song someone shared with you. Press Play to hear it. Your own song is kept safe.';
+  }).catch(function () {
+    $('stShared').hidden = false; $('stKeep').hidden = true; $('stBack').hidden = true;
+    $('stSharedNote').textContent = 'This song link is incomplete or damaged, so it could not be opened. Ask for the link again, and make sure all of it was copied.';
+  }).then(function () {
+    history.replaceState(null, '', location.pathname + location.search);
+    state.page = ''; applyPage(); window.scrollTo(0, 0);
+  });
+}
+$('stWav').addEventListener('click', studioDownload);
+$('stShare').addEventListener('click', studioShare);
+$('stCopy').addEventListener('click', function () { copyText('stShareUrl', 'stCopyNote'); });
+$('stKeep').addEventListener('click', function () { delete state.studioBackup; save(); $('stShared').hidden = true; });
+$('stBack').addEventListener('click', function () { if (state.studioBackup) { studioApply(state.studioBackup); delete state.studioBackup; save(); } $('stShared').hidden = true; });

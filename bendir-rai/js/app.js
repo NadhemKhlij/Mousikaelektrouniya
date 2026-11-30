@@ -50,6 +50,7 @@ function route() {
   var h = location.hash.replace('#', '');
   if (/^song=/.test(h)) { openShared(h.slice(5)); return; }
   if (/^beat=/.test(h)) { openBeat(h.slice(5)); return; }
+  if (/^studio=/.test(h)) { openStudio(h.slice(7)); return; }
   state.page = PAGES[h] ? h : ''; applyPage(); if (state.page) window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);

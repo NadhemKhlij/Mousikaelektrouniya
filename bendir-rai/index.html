@@ -56,6 +56,10 @@
 
   <section class="panel song" aria-label="Song">
     <div class="head"><h2>Song</h2></div>
+    <div class="shared-note" id="stShared" role="status" hidden>
+      <p id="stSharedNote"></p>
+      <div class="chips"><button class="chip sel" id="stKeep" type="button">Keep this song</button><button class="chip" id="stBack" type="button">Back to my song</button></div>
+    </div>
     <div class="song-row">
       <button class="play" id="play" type="button">▶ Play</button>
       <div class="ctl"><span class="lbl">Plays</span>
@@ -72,6 +76,17 @@
       <div class="chain" id="chain"></div>
       <div class="chips" id="chainAdd"></div>
     </div>
+    <div class="song-row">
+      <button class="chip" id="stWav" type="button">⤓ Download audio</button>
+      <button class="chip" id="stShare" type="button">Share a link</button>
+      <p class="hint">The download is the whole song when <b>The whole song</b> is on, otherwise the pattern you are editing, played four times. The link always holds everything.</p>
+    </div>
+    <div class="share-box" id="stShareBox" hidden>
+      <label class="lbl" for="stShareUrl">Link to your song</label>
+      <div class="share-row"><input id="stShareUrl" type="text" readonly><button class="chip" id="stCopy" type="button">Copy</button></div>
+      <p class="hint" id="stCopyNote">Anyone who opens it hears this song: all four patterns, the song order and the sounds.</p>
+    </div>
+    <p class="hint" id="stNote" role="status"></p>
   </section>
 
   <section class="panel composer" id="composer" aria-label="Compose" hidden>

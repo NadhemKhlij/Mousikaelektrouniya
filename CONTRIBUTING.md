@@ -34,8 +34,9 @@ The main app lives in `bendir-rai/`:
 | `css/app.css` | All the styles. Colours are tokens at the top, with the dark-mode values just below. |
 | `js/core.js` | The music data (`DRUMS`, `SCALES`, `SOUNDS`, `BEATS`, `PAGES`), the saved state, and `save`. |
 | `js/audio.js` | The audio engine: mixer, sound packs, drum voices, the oud model, melodic voices. |
-| `js/studio.js` | The studio: sequencer, percussion simulators, step grids, song bar, tracks, keyboard, oud neck and flute. |
-| `js/compose.js` | The Compose page: timeline, editors, recording (instruments and voice), singing effects, undo, download, share links. |
+| `js/voice-fx.js` | Pitch correction for recorded voices: pitch detection (YIN) and pitch shifting (PSOLA). It has no page code, so it also runs in Node for testing. |
+| `js/studio.js` | The studio: sequencer, percussion simulators, step grids, song bar, tracks, keyboard, oud neck and flute, and the song's download and share link (`#studio=`). |
+| `js/compose.js` | The Compose page: timeline, editors, 4/4 or 6/8 time (`SPB()` is the steps in a bar), recording (instruments and voice), singing effects, undo, download, share links. |
 | `js/drum-machine.js` | The Drum machine page: drums, acid bass, chords, effects, patterns, beat links, your own sounds. |
 | `js/app.js` | Starts everything: instrument pages and routing, then the playhead drawing. |
 

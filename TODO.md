@@ -48,7 +48,7 @@ Once the recordings are in hand, they get trimmed, levelled and packed into the 
 - [x] Link preview image and description for sharing on social media.
 - [x] Installable on phones, opening full-screen like an app, and usable offline.
 - [x] README: screenshots and a "Play it now" link at the top.
-- [ ] Download and share for the studio's song too (today only the Compose page has them).
+- [x] Download and share for the studio's song too.
 - [ ] A short GIF of the app being played, for the README.
 - [ ] Studio: melody loops longer than one bar.
 - [x] Compose: record live playing straight into a clip, with a click track.
@@ -56,8 +56,8 @@ Once the recordings are in hand, they get trimmed, levelled and packed into the 
 - [x] Drum machine page for electronic music: analog-style drums, acid bass line, effects, and Techno / House / Acid house styles.
 - [x] Drum machine: four patterns (A to D) that switch on the bar line, chain and copy.
 - [x] Drum machine: chords (organ, stab, pad), sidechain pump, recorded filter moves, and beats shared as links.
-- [ ] Compose: 6/8 time for the Tunisian rhythms that use it (fazzani, khatm, stambeli).
+- [x] Compose: 6/8 time for the Tunisian rhythms that use it (fazzani, khatm).
 - [x] Record your voice: Voice tracks in Compose.
 - [x] Load your own sounds onto the drum-machine pads.
-- [ ] Voice: effects made for singing (autotune-style pitch correction, a vocal reverb).
+- [x] Voice: effects made for singing (autotune-style pitch correction, a vocal reverb).
 - [ ] More rhythms: add the ones Nadhem knows as presets.
