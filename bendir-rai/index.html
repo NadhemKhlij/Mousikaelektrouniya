@@ -275,6 +275,68 @@
     </div>
   </section>
 
+  <section class="panel groove tool looper" id="loopPanel" aria-labelledby="lpTitle" hidden>
+    <a class="back" href="#">← Back to the studio</a>
+    <h2 id="lpTitle">Loop recorder</h2>
+    <p class="about">Record your oud, darbuka, bendir, gasba or voice through a microphone or an audio interface. The loop repeats like a loop pedal, and every time round you overdub adds a new layer on top.</p>
+    <div class="tool-box lp-deck">
+      <div class="lp-top">
+        <div class="lp-state" id="lpState" aria-live="polite">Ready to record</div>
+        <div class="lp-pass" id="lpPass"></div>
+      </div>
+      <div class="lp-progress" id="lpProgress" aria-hidden="true"><span class="lp-fill" id="lpFill"></span><div class="lp-ticks" id="lpTicks"></div></div>
+      <div class="ctop">
+        <button class="lp-main" id="lpMain" type="button">● Record</button>
+        <button class="play" id="lpPlay" type="button">▶ Play</button>
+        <button class="chip" id="lpUndo" type="button" title="Undo (Ctrl+Z)">↶ Undo</button>
+        <button class="chip" id="lpRedo" type="button" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+        <button class="chip" id="lpClear" type="button">Clear the loop</button>
+      </div>
+      <p class="hint" id="lpHelp"></p>
+      <div class="lp-layers" id="lpLayers"></div>
+      <div class="knobs">
+        <div class="ctl"><label for="lpTimes">Download</label><select id="lpTimes"><option value="1">The loop once</option><option value="2">Twice</option><option value="4" selected>4 times</option><option value="8">8 times</option></select></div>
+        <button class="chip" id="lpWav" type="button">⤓ Download audio</button>
+        <button class="chip" id="lpSend" type="button">Send to Compose</button>
+      </div>
+      <p class="hint" id="lpOut" role="status"></p>
+    </div>
+    <div class="tool-grid">
+      <div class="tool-box">
+        <div class="head"><h3>Your instrument</h3></div>
+        <button class="chip" id="lpConn" type="button">🎙 Connect the microphone</button>
+        <div class="ctl"><label for="lpDev">Input: microphone or audio interface</label><select id="lpDev"><option value="">The browser's default microphone</option></select></div>
+        <div class="ctl" id="lpChanRow" hidden><label for="lpChan">Which input</label><select id="lpChan"><option value="mix">Both inputs mixed</option><option value="1">Input 1 (left) only</option><option value="2">Input 2 (right) only</option></select></div>
+        <div class="lp-meter" id="lpMeter" role="meter" aria-label="Input level" aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60"><span class="lp-lvl" id="lpLvl"></span><span class="lp-pk" id="lpPk"></span></div>
+        <p class="hint" id="lpInHint" role="status">Connect the microphone, then play a few notes: the bar shows how loud your instrument comes in.</p>
+        <div class="knobs">
+          <div class="ctl"><label for="lpBoost">Boost <output id="lpBoostOut">0</output> dB</label><input id="lpBoost" type="range" min="0" max="24" step="1"></div>
+          <button class="chip" id="lpMon" type="button" aria-pressed="false">Hear yourself</button>
+        </div>
+        <p class="hint">Use headphones while you record, so the loop is not recorded again through the microphone. Turn on <b>Hear yourself</b> only with headphones, or it will howl.</p>
+        <div class="ctl"><label for="lpLat">Timing correction <output id="lpLatOut"></output></label><input id="lpLat" type="range" min="0" max="400" step="1"></div>
+        <div class="chips"><button class="chip" id="lpCal" type="button">Measure it</button><button class="chip" id="lpLatAuto" type="button">Use the estimate</button></div>
+        <p class="hint" id="lpCalHint">Sound takes a moment to reach your speakers and come back through the microphone, so takes are moved earlier by this much to land on the beat. To measure it, take off your headphones, turn the speakers up and press <b>Measure it</b>: the app plays a few clicks and listens for them.</p>
+      </div>
+      <div class="tool-box">
+        <div class="head"><h3>The loop</h3></div>
+        <div class="ctl"><span class="lbl">Loop length</span><div class="chips"><button class="chip" id="lpModeBars" type="button">Tempo and bars</button><button class="chip" id="lpModeFree" type="button">Free, like a pedal</button></div></div>
+        <div class="knobs" id="lpBarsRow">
+          <div class="ctl"><label for="lpBpm">Tempo <output id="lpBpmOut">90</output> BPM</label><input id="lpBpm" type="range" min="40" max="220" step="1"></div>
+          <div class="ctl"><label for="lpBeats">Beats in a bar</label><select id="lpBeats"><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div>
+          <div class="ctl"><label for="lpBars">Bars</label><select id="lpBars"><option value="1">1 bar</option><option value="2">2 bars</option><option value="4">4 bars</option><option value="8">8 bars</option></select></div>
+        </div>
+        <div class="knobs" id="lpClickRow">
+          <button class="chip" id="lpCount" type="button" aria-pressed="true">Count in one bar</button>
+          <button class="chip" id="lpClick" type="button" aria-pressed="true">Click</button>
+          <div class="ctl"><label for="lpRhythm">Rhythm to play along with</label><select id="lpRhythm"></select></div>
+        </div>
+        <div class="ctl"><span class="lbl">After the first take</span><div class="chips"><button class="chip" id="lpAfterDub" type="button">Keep recording layers</button><button class="chip" id="lpAfterPlay" type="button">Just play it</button></div></div>
+        <p class="hint" id="lpLenHint"></p>
+      </div>
+    </div>
+  </section>
+
   <section class="panel drums" id="drumsPanel" aria-label="Percussion">
     <div class="head"><h2>Percussion</h2><span class="lbl" id="drumPatLbl"></span></div>
     <div class="chips" id="percTabs" role="tablist" aria-label="Instrument"></div>
@@ -386,6 +448,7 @@
 <script src="js/compose.js" defer></script>
 <script src="js/drum-machine.js" defer></script>
 <script src="js/tuner.js" defer></script>
+<script src="js/looper.js" defer></script>
 <script src="js/app.js" defer></script>
 <script>
   // installable app and offline use (see sw.js)
