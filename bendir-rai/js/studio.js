@@ -635,6 +635,7 @@ var DRUM_KEYS = { '1': 'dum', '2': 'tak', '3': 'ka' };
 DRUMS.forEach(function (d) { if (d.key && d.id !== 'roll') DRUM_KEYS[d.key.toLowerCase()] = d.id; });
 function typing(e) { var t = e.target; return t && (t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && t.type !== 'range')); }
 window.addEventListener('keydown', function (e) {
+  if (state.page === 'looper') { if (!typing(e)) lpKey(e); return; } // the loop recorder has its own keys
   if (state.page === 'compose' && (e.ctrlKey || e.metaKey) && !e.altKey && !typing(e)) {
     var kk = e.key.toLowerCase();
     if (kk === 'z' || kk === 'y') { e.preventDefault(); if (kk === 'y' || e.shiftKey) redo(); else undo(); return; }

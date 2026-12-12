@@ -5,7 +5,7 @@
 // ---------- instrument pages (#darbuka, #oud ...) ----------
 (function () {
   var a = el('a', 'chip', 'Studio'); a.href = '#'; a.dataset.page = ''; $('instNav').appendChild(a);
-  Object.keys(PAGES).forEach(function (k) { var c = el('a', 'chip', PAGES[k].name); c.href = '#' + k; c.dataset.page = k; $('instNav').appendChild(c); });
+  Object.keys(PAGES).forEach(function (k) { var c = el('a', 'chip' + (k === 'looper' ? ' nav-rec' : ''), (k === 'looper' ? '● ' : '') + PAGES[k].name); c.href = '#' + k; c.dataset.page = k; $('instNav').appendChild(c); });
 })();
 chipSet($('fBeats'), Object.keys(BEATS), function (n) { loadBeat(n); render(); save(); });
 $('fPlay').addEventListener('click', toggle);
@@ -17,15 +17,18 @@ function applyPage() {
   if (cPlaying) cStop();
   if (gbPlaying) gbStop();
   if (lastPage === 'tuner' && state.page !== 'tuner') tuLeave();
+  if (lastPage === 'looper' && state.page !== 'looper') lpLeave();
   Object.keys(sv).forEach(svStop); Object.keys(held).forEach(function (m) { noteOff(+m); }); holdsClear();
   document.body.classList.toggle('page', !!g);
   document.body.classList.toggle('page-perc', !!g && g.kind === 'perc');
   document.body.classList.toggle('page-mel', !!g && g.kind === 'mel');
   document.body.classList.toggle('page-sounds', !!g && !!g.sounds);
-  $('focus').hidden = !g || g.kind === 'compose' || g.kind === 'groove' || g.kind === 'tool';
+  $('focus').hidden = !g || g.kind === 'compose' || g.kind === 'groove' || g.kind === 'tool' || g.kind === 'looper';
   $('tunerPanel').hidden = !(g && g.kind === 'tool');
   document.body.classList.toggle('page-tool', !!g && g.kind === 'tool');
   $('groove').hidden = !(g && g.kind === 'groove');
+  $('loopPanel').hidden = !(g && g.kind === 'looper');
+  document.body.classList.toggle('page-looper', !!g && g.kind === 'looper');
   document.body.classList.toggle('page-groove', !!g && g.kind === 'groove');
   $('composer').hidden = !(g && g.kind === 'compose');
   document.body.classList.toggle('page-compose', !!g && g.kind === 'compose');
@@ -37,6 +40,7 @@ function applyPage() {
     $('fAbout').innerHTML = g.about; // our own text, defined above
     if (g.kind === 'groove') gbRender();
     else if (g.kind === 'tool') tuRender();
+    else if (g.kind === 'looper') lpEnter();
     else if (g.kind === 'compose') { cRender(); $('cClick').classList.toggle('sel', !!state.cClick); $('cClick').setAttribute('aria-pressed', !!state.cClick); }
     else if (g.kind === 'perc') { state.perc = g.sim; renderSim(); }
     else {
@@ -84,6 +88,7 @@ function frame() {
   }
   if (cPlaying) cFrame();
   if (gbPlaying) gbFrame();
+  if (state.page === 'looper') lpFrame();
   if (!scope.offsetParent) return;
   if (tick++ % 60 === 0) stroke = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || stroke;
   analyser.getByteTimeDomainData(wave);

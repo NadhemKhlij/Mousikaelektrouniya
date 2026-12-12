@@ -21,6 +21,8 @@ function audioDel(key) { delete memAudio[key]; return idbReq('readwrite', functi
 function audioTidy() { // remove recordings and sounds nothing uses any more
   var used = {};
   [state.gb, state.gbBackup && state.gbBackup.gb].forEach(function (g) { if (g && g.kit) GB_VOICES.forEach(function (id) { var k = g.kit[id]; if (k && k.sample) used[k.sample.key] = 1; }); });
+  if (state.loop && state.loop.layers) state.loop.layers.forEach(function (l) { used[l.key] = 1; });
+  if (typeof lp !== 'undefined') lp.undo.concat(lp.redo).forEach(function (a) { (a.layers || [a.layer]).forEach(function (l) { if (l) used[l.key] = 1; }); });
   [state.compose, state.composeBackup && state.composeBackup.song].forEach(function (c) { if (c) c.tracks.forEach(function (t) { if (t.kind === 'voice') t.clips.forEach(function (k) { used[k.audio] = 1; }); }); });
   idbReq('readonly', function (st) { return st.getAllKeys(); }).then(function (keys) { (keys || []).forEach(function (k) { if (!used[k]) audioDel(k); }); }).catch(function () {});
 }
@@ -407,7 +409,7 @@ function clipSVG(tr, clip) {
   svg.setAttribute('viewBox', '0 0 ' + cols + ' ' + rows);
   return svg;
 }
-function trackName(tr) { return tr.kind === 'perc' ? KITS[tr.inst].name : tr.kind === 'voice' ? 'Voice' : tr.inst; }
+function trackName(tr) { return tr.kind === 'perc' ? KITS[tr.inst].name : tr.kind === 'voice' ? (tr.name || 'Voice') : tr.inst; }
 function clipEl(tr, clip) {
   var e = el('div', 'clip ' + tr.kind + (cSel && cSel.c === clip.id ? ' sel' : ''));
   if (tr.kind === 'voice' && !voiceBufs[clip.audio]) loadVoice(clip.audio).then(function (b) { if (b) refreshClip(tr, clip); });
@@ -614,8 +616,8 @@ function cPlayArea() {
   document.body.classList.toggle('play-mel', !!t && t.kind === 'mel');
   if (!on) return;
   if (t && t.kind === 'voice') {
-    $('cPlayTitle').textContent = cRec ? 'Recording your voice' : 'Record your voice';
-    $('cPlayHint').textContent = 'Press ● Record: the song plays from the start marker (▼ above bar ' + (cStart + 1) + ') and the microphone records until you press Record again or the song ends. Use headphones, so the music is not recorded too. Recordings stay in this browser' + (audioKept ? '' : ' until you close the page') + '.';
+    $('cPlayTitle').textContent = cRec ? 'Recording' : 'Record your voice or an instrument';
+    $('cPlayHint').textContent = 'Press ● Record: the song plays from the start marker (▼ above bar ' + (cStart + 1) + ') and the microphone records until you press Record again or the song ends. Use headphones, so the music is not recorded too. Recordings stay in this browser' + (audioKept ? '' : ' until you close the page') + '. To build up loops layer by layer like a loop pedal, use the Loop recorder (● Loop recorder at the top) and send them here.';
     return;
   }
   if (!t) {
@@ -876,7 +878,7 @@ $('cHome').addEventListener('click', function () { cStart = 0; if (cPlaying) { c
   var add = $('cAdd'), o = el('option', '', 'Choose…'); o.value = ''; add.appendChild(o);
   var g1 = el('optgroup'); g1.label = 'Percussion'; Object.keys(KITS).forEach(function (k) { var x = el('option', '', KITS[k].name); x.value = 'perc:' + k; g1.appendChild(x); }); add.appendChild(g1);
   var g2 = el('optgroup'); g2.label = 'Melody'; Object.keys(SOUNDS).forEach(function (k) { var x = el('option', '', k); x.value = 'mel:' + k; g2.appendChild(x); }); add.appendChild(g2);
-  var g3 = el('optgroup'); g3.label = 'Voice'; var xv = el('option', '', 'Voice (record with a microphone)'); xv.value = 'voice:Voice'; g3.appendChild(xv); add.appendChild(g3);
+  var g3 = el('optgroup'); g3.label = 'Voice'; var xv = el('option', '', 'Microphone: voice or a live instrument'); xv.value = 'voice:Voice'; g3.appendChild(xv); add.appendChild(g3);
   add.addEventListener('change', function () {
     var v = add.value; add.value = ''; if (!v) return;
     if (C.tracks.length >= 12) return;

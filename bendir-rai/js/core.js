@@ -89,6 +89,8 @@ state.tracks.solo = trackFromSound('Raï lead', 75);
 // On an instrument page you practise over your own rhythm and play your own voice, so the song is never changed.
 var PAGES = {
   compose: { name: 'Compose', kind: 'compose' },
+  looper: { name: 'Loop recorder', kind: 'looper',
+    about: 'Record a live instrument in loops, layer by layer.' },
   darbuka: { name: 'Darbuka', kind: 'perc', sim: 'darbuka', beat: 'Raï',
     about: 'A goblet drum, held under the arm or on the knee. It carries the rhythm in Tunisian and raï music: a deep <b>Dum</b> from the middle of the skin and sharp <b>Tak</b> and <b>Ka</b> strokes from the edge.' },
   bendir: { name: 'Bendir', kind: 'perc', sim: 'bendir', beat: 'Fazzani',
