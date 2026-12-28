@@ -140,6 +140,7 @@ function holdStop(key) { clearInterval(holds[key]); delete holds[key]; clearTime
 
 var simBox = $('sim'), simEls = {}, cueEls = [];
 function flash(id) {
+  stageFlash(id);
   (simEls[id] || []).forEach(function (e) {
     e.classList.add('hit'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('hit'); }, 90);
   });
@@ -198,6 +199,7 @@ function renderSim() {
   }
   $('simHelp').innerHTML = sim.help; // our own text, defined above
   $('simViewRow').hidden = sim.shape === 'pads';
+  $('stageOpen').hidden = !STAGES[state.perc];
   $('viewReal').classList.toggle('sel', state.percView !== 'buttons'); $('viewButtons').classList.toggle('sel', state.percView === 'buttons');
   Array.prototype.forEach.call($('percTabs').children, function (b) { var on = b.dataset.sim === state.perc; b.classList.toggle('sel', on); b.setAttribute('aria-selected', on); });
 }

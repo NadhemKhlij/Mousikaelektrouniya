@@ -49,6 +49,7 @@
     <p class="about" id="fAbout"></p>
     <div class="song-row">
       <button class="play" id="fPlay" type="button">▶ Play a rhythm</button>
+      <button class="chip stage-open" id="fStage" type="button">⛶ Play full screen</button>
       <div class="ctl"><label for="fBpm">Tempo <output id="fBpmOut">100</output> BPM</label><input id="fBpm" type="range" min="50" max="180" step="1"></div>
       <div class="ctl"><span class="lbl">Rhythm to play along with</span><div class="chips" id="fBeats"></div></div>
     </div>
@@ -281,6 +282,7 @@
     <div class="sim-area">
       <div class="sim" id="sim" role="group"></div>
       <div class="sim-side">
+        <button class="chip stage-open" id="stageOpen" type="button">⛶ Play full screen</button>
         <p class="hint" id="simHelp"></p>
         <div class="ctl" id="simViewRow"><span class="lbl">Show it as</span>
           <div class="chips"><button class="chip" id="viewReal" type="button">The real drum</button><button class="chip" id="viewButtons" type="button">Big buttons</button></div></div>
@@ -378,6 +380,14 @@
   <p class="hint">Percussion recordings: Versilian Community Sample Library (public domain); bendir strokes by Eren Ergen for the CompMusic project and krakebs by jonopodmore, both from Freesound (public domain). Instrument notes: FluidR3 GM soundfont by Frank Wen (CC BY 3.0), via midi-js-soundfonts. Slap stroke: Darbuka App by asfend (MIT). The gasba uses a pan-flute recording from the same soundfont with added breath; the oud and the drum machine are synthesized in the page.</p>
 </div>
 
+<!-- Full-screen play mode (js/stage.js) -->
+<div class="stage" id="stage" role="dialog" aria-modal="true" hidden>
+  <canvas id="stageCanvas"></canvas>
+  <div class="stage-names" id="stageNames"></div>
+  <button class="stage-btn exit" id="stageExit" type="button" aria-label="Leave full screen">✕</button>
+  <button class="stage-btn learn" id="stageLearn" type="button" aria-pressed="false">Names</button>
+</div>
+
 <!-- The app, in the order its parts must load. -->
 <script src="js/core.js" defer></script>
 <script src="js/audio.js" defer></script>
@@ -386,6 +396,7 @@
 <script src="js/compose.js" defer></script>
 <script src="js/drum-machine.js" defer></script>
 <script src="js/tuner.js" defer></script>
+<script src="js/stage.js" defer></script>
 <script src="js/app.js" defer></script>
 <script>
   // installable app and offline use (see sw.js)

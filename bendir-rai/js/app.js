@@ -13,6 +13,7 @@ syncers.push(bind('fBpm', function () { return state.bpm; }, function (v) { stat
 var pageTitle = document.title, lastPage = null;
 function applyPage() {
   var g = PG();
+  stageClose();
   if (playing) stopStudio();
   if (cPlaying) cStop();
   if (gbPlaying) gbStop();
@@ -23,6 +24,7 @@ function applyPage() {
   document.body.classList.toggle('page-mel', !!g && g.kind === 'mel');
   document.body.classList.toggle('page-sounds', !!g && !!g.sounds);
   $('focus').hidden = !g || g.kind === 'compose' || g.kind === 'groove' || g.kind === 'tool';
+  $('fStage').hidden = !g || g.kind !== 'perc' || !STAGES[g.sim];
   $('tunerPanel').hidden = !(g && g.kind === 'tool');
   document.body.classList.toggle('page-tool', !!g && g.kind === 'tool');
   $('groove').hidden = !(g && g.kind === 'groove');
